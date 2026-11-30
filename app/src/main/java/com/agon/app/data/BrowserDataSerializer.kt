@@ -1,10 +1,10 @@
-
 package com.agon.app.data
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
@@ -80,7 +80,7 @@ object BrowserDataSerializer {
         url = url,
         iconLetter = iconLetter,
         badge = badge,
-        colorArgb = color.value.toLong(),
+        colorArgb = color.toArgb().toLong(),
         category = category
     )
 
@@ -90,7 +90,7 @@ object BrowserDataSerializer {
         url = url,
         iconLetter = iconLetter,
         badge = badge,
-        color = Color(colorArgb.toULong()),
+        color = Color(colorArgb.toInt()),
         category = category
     )
 
@@ -131,7 +131,7 @@ object BrowserDataSerializer {
         title = title,
         url = url,
         faviconLetter = faviconLetter,
-        previewColorArgb = previewColor.value.toLong(),
+        previewColorArgb = previewColor.toArgb().toLong(),
         isActive = isActive
     )
 
@@ -140,7 +140,7 @@ object BrowserDataSerializer {
         title = title,
         url = url,
         faviconLetter = faviconLetter,
-        previewColor = Color(previewColorArgb.toULong()),
+        previewColor = Color(previewColorArgb.toInt()),
         isActive = isActive
     )
 
