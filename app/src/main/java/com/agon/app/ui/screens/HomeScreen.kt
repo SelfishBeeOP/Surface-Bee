@@ -3,6 +3,7 @@ package com.agon.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -31,21 +32,64 @@ import com.agon.app.data.RecentVisitedItem
 import com.agon.app.ui.components.*
 import com.agon.app.ui.theme.ElectricBlue
 import com.agon.app.ui.theme.SoftCyan
+import com.agon.app.ui.theme.ThemeMode
 import com.agon.app.ui.theme.Web3Green
 import com.agon.app.viewmodel.BrowserViewModel
 
-// Dark Palette Constants
-private val DarkBgTop = Color(0xFF172126)
-private val DarkBgMid = Color(0xFF0E1418)
-private val DarkBgBottom = Color(0xFF080B0E)
-private val DarkSurfaceCard = Color(0xFF151C21)
-private val DarkSurfaceElevated = Color(0xFF1D262D)
-private val DarkSheetBg = Color(0xFF11171B)
-private val DarkEmeraldGlass = Color(0xFF0F241F)
-private val EmeraldAccent = Color(0xFF10B981)
-private val EmeraldBright = Color(0xFF34D399)
-private val TextPrimaryDark = Color(0xFFF3F6F8)
-private val TextSecondaryDark = Color(0xFF94A3B8)
+private data class HomePalette(
+    val isDark: Boolean,
+    val bgTop: Color,
+    val bgMid: Color,
+    val bgBottom: Color,
+    val bgDeep: Color,
+    val surfaceCard: Color,
+    val surfaceElevated: Color,
+    val sheetBg: Color,
+    val bottomBarGlass: Color,
+    val emeraldAccent: Color,
+    val emeraldBright: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val subtleBorder: Color
+)
+
+private fun getHomePalette(isDark: Boolean): HomePalette {
+    return if (isDark) {
+        HomePalette(
+            isDark = true,
+            bgTop = Color(0xFF172126),
+            bgMid = Color(0xFF0E1418),
+            bgBottom = Color(0xFF080B0E),
+            bgDeep = Color(0xFF050709),
+            surfaceCard = Color(0xFF151C21),
+            surfaceElevated = Color(0xFF1D262D),
+            sheetBg = Color(0xFF11171B),
+            bottomBarGlass = Color(0xFF0F241F).copy(alpha = 0.88f),
+            emeraldAccent = Color(0xFF10B981),
+            emeraldBright = Color(0xFF34D399),
+            textPrimary = Color(0xFFF3F6F8),
+            textSecondary = Color(0xFF94A3B8),
+            subtleBorder = Color.White.copy(alpha = 0.08f)
+        )
+    } else {
+        HomePalette(
+            isDark = false,
+            bgTop = Color(0xFFEAF6F1),
+            bgMid = Color(0xFFF4F9F7),
+            bgBottom = Color(0xFFFFFFFF),
+            bgDeep = Color(0xFFF8FAFC),
+            surfaceCard = Color(0xFFFFFFFF),
+            surfaceElevated = Color(0xFFF1F5F9),
+            sheetBg = Color(0xFFFFFFFF),
+            bottomBarGlass = Color(0xFFF6FAF8).copy(alpha = 0.92f),
+            emeraldAccent = Color(0xFF059669),
+            emeraldBright = Color(0xFF059669),
+            textPrimary = Color(0xFF0F172A),
+            textSecondary = Color(0xFF475569),
+            subtleBorder = Color(0xFF0F172A).copy(alpha = 0.08f)
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +99,14 @@ fun HomeScreen(
     onNavigateSettingsScreen: () -> Unit
 ) {
     val themeMode by viewModel.themeMode.collectAsState()
+    val systemDark = isSystemInDarkTheme()
+    val isDark = when (themeMode) {
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> systemDark
+    }
+    val palette = remember(isDark) { getHomePalette(isDark) }
+
     val searchEngine by viewModel.searchEngine.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val speedDials by viewModel.speedDials.collectAsState()
@@ -86,20 +138,21 @@ fun HomeScreen(
         }
     }
 
-    val darkHeroGradient = Brush.verticalGradient(
+    val heroGradient = Brush.verticalGradient(
         colors = listOf(
-            DarkBgTop,
-            DarkBgMid,
-            DarkBgBottom,
-            Color(0xFF050709)
+            palette.bgTop,
+            palette.bgMid,
+            palette.bgBottom,
+            palette.bgDeep
         )
     )
 
     Scaffold(
-        containerColor = DarkBgBottom,
+        containerColor = palette.bgBottom,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            DarkReferenceBottomBar(
+            AdaptiveBottomBar(
+                palette = palette,
                 onHome = {},
                 onSearch = {
                     viewModel.setSearchQuery("")
@@ -114,19 +167,9 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(darkHeroGradient)
+                .background(heroGradient)
                 .padding(padding)
         ) {
-            // Optional: আপনার নিজের শহরের রাতের ছবি থাকলে নিচের অংশটি আনকমেন্ট করে বসিয়ে দিতে পারেন:
-            /*
-            Image(
-                painter = painterResource(id = R.drawable.your_city_night_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.32f)
-            )
-            */
-
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -137,7 +180,7 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                // Top Header: Dark Avatar + Translucent Filter Button
+                // Top Header: Avatar + Translucent Filter Button
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -148,14 +191,14 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(DarkSurfaceElevated)
-                                .border(1.5.dp, EmeraldAccent.copy(alpha = 0.55f), CircleShape)
+                                .background(palette.surfaceElevated)
+                                .border(1.5.dp, palette.emeraldAccent.copy(alpha = 0.55f), CircleShape)
                                 .clickable { showProfile = true },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "TB",
-                                color = EmeraldBright,
+                                color = palette.emeraldBright,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp
                             )
@@ -165,22 +208,25 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                                .background(
+                                    if (palette.isDark) Color.White.copy(alpha = 0.08f)
+                                    else Color.Black.copy(alpha = 0.05f)
+                                )
+                                .border(1.dp, palette.subtleBorder, CircleShape)
                                 .clickable { showQuickSettings = true },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Tune,
                                 contentDescription = "Quick Settings",
-                                tint = TextPrimaryDark,
+                                tint = palette.textPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
 
-                // Hero Headline (Matches reference faded layered typography in Dark Mode)
+                // Hero Headline
                 item {
                     Column(
                         modifier = Modifier
@@ -192,40 +238,40 @@ fun HomeScreen(
                             text = "Hi Techie!",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = TextPrimaryDark.copy(alpha = 0.92f),
+                            color = palette.textPrimary.copy(alpha = 0.94f),
                             letterSpacing = (-0.5).sp
                         )
                         Text(
                             text = "Check The Breaking",
                             fontSize = 31.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = TextPrimaryDark.copy(alpha = 0.58f),
+                            color = palette.textPrimary.copy(alpha = 0.62f),
                             letterSpacing = (-0.5).sp
                         )
                         Text(
                             text = "News Today...",
                             fontSize = 31.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = TextPrimaryDark.copy(alpha = 0.36f),
+                            color = palette.textPrimary.copy(alpha = 0.40f),
                             letterSpacing = (-0.5).sp
                         )
                     }
                 }
 
-                // Dark Glass Search Bar (G + Search or enter an address + Lens + Mic)
+                // Glass Search Bar
                 item {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp)
-                            .shadow(12.dp, RoundedCornerShape(28.dp))
+                            .shadow(if (palette.isDark) 12.dp else 4.dp, RoundedCornerShape(28.dp))
                             .border(
                                 1.dp,
-                                Color.White.copy(alpha = 0.12f),
+                                palette.subtleBorder,
                                 RoundedCornerShape(28.dp)
                             ),
                         shape = RoundedCornerShape(28.dp),
-                        color = DarkSurfaceCard.copy(alpha = 0.92f)
+                        color = palette.surfaceCard.copy(alpha = 0.95f)
                     ) {
                         Row(
                             modifier = Modifier
@@ -237,7 +283,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .size(30.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.07f))
+                                    .background(palette.emeraldAccent.copy(alpha = 0.12f))
                                     .clickable {
                                         viewModel.setSearchEngine(searchEngine)
                                         viewModel.submitSearch(
@@ -251,7 +297,7 @@ fun HomeScreen(
                                     text = "G",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = EmeraldBright
+                                    color = palette.emeraldBright
                                 )
                             }
 
@@ -267,7 +313,7 @@ fun HomeScreen(
                                     Text(
                                         text = "Search or enter an address",
                                         fontSize = 14.sp,
-                                        color = TextSecondaryDark,
+                                        color = palette.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -275,7 +321,7 @@ fun HomeScreen(
                                     Text(
                                         text = searchQuery,
                                         fontSize = 14.sp,
-                                        color = TextPrimaryDark,
+                                        color = palette.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -292,7 +338,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.CenterFocusWeak,
                                     contentDescription = "Visual Search",
-                                    tint = TextSecondaryDark,
+                                    tint = palette.textSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -307,7 +353,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Mic,
                                     contentDescription = "Voice Search",
-                                    tint = EmeraldBright,
+                                    tint = palette.emeraldBright,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -315,13 +361,13 @@ fun HomeScreen(
                     }
                 }
 
-                // 3-Column Dark Feature Cards (Music, Club Score & Win, Image Search)
+                // 3-Column Feature Cards (Music, Club Score & Win, Image Search)
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // 1. Dark Music Card
+                        // 1. Music Card
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -329,10 +375,11 @@ fun HomeScreen(
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF3B1347), Color(0xFF14071A))
+                                        if (palette.isDark) listOf(Color(0xFF3B1347), Color(0xFF14071A))
+                                        else listOf(Color(0xFFF5D0FE), Color(0xFFFAE8FF))
                                     )
                                 )
-                                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                                .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
                                 .clickable {
                                     viewModel.submitSearch("Music")
                                     onNavigateBrowserView()
@@ -346,13 +393,13 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
-                                    tint = Color(0xFFE879F9),
+                                    tint = if (palette.isDark) Color(0xFFE879F9) else Color(0xFFA21CAF),
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     "Music",
-                                    color = TextPrimaryDark,
+                                    color = palette.textPrimary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -363,21 +410,24 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(28.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(Color.White.copy(alpha = 0.16f))
+                                        .background(
+                                            if (palette.isDark) Color.White.copy(alpha = 0.16f)
+                                            else Color.Black.copy(alpha = 0.08f)
+                                        )
                                         .clickable { isMusicPlaying = !isMusicPlaying },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = if (isMusicPlaying) Icons.Default.PlayArrow else Icons.Default.Pause,
                                         contentDescription = "Play/Pause",
-                                        tint = Color.White,
+                                        tint = palette.textPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     "Paranoia",
-                                    color = TextPrimaryDark,
+                                    color = palette.textPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -385,7 +435,7 @@ fun HomeScreen(
                                 )
                                 Text(
                                     "BeeStream",
-                                    color = TextSecondaryDark,
+                                    color = palette.textSecondary,
                                     fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -393,7 +443,7 @@ fun HomeScreen(
                             }
                         }
 
-                        // 2. Dark Emerald Club / Score and Win Card
+                        // 2. Club / Score and Win Card
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -401,10 +451,11 @@ fun HomeScreen(
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF15382B), Color(0xFF0A1A14))
+                                        if (palette.isDark) listOf(Color(0xFF15382B), Color(0xFF0A1A14))
+                                        else listOf(Color(0xFFD1FAE5), Color(0xFFECFDF5))
                                     )
                                 )
-                                .border(1.dp, EmeraldAccent.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
+                                .border(1.dp, palette.emeraldAccent.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
                                 .clickable { showMoreMenu = true }
                                 .padding(11.dp)
                         ) {
@@ -415,13 +466,13 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.Groups,
                                     contentDescription = null,
-                                    tint = EmeraldBright,
+                                    tint = palette.emeraldBright,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     "Club",
-                                    color = TextPrimaryDark,
+                                    color = palette.textPrimary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -432,20 +483,20 @@ fun HomeScreen(
                                     .size(54.dp)
                                     .align(Alignment.Center)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFFBBF24).copy(alpha = 0.16f)),
+                                    .background(Color(0xFFFBBF24).copy(alpha = 0.20f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Stars,
                                     contentDescription = null,
-                                    tint = Color(0xFFFBBF24),
+                                    tint = Color(0xFFF59E0B),
                                     modifier = Modifier.size(34.dp)
                                 )
                             }
 
                             Text(
                                 "Score and Win",
-                                color = TextPrimaryDark,
+                                color = palette.textPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -454,7 +505,7 @@ fun HomeScreen(
                             )
                         }
 
-                        // 3. Dark Slate Image Search Card
+                        // 3. Image Search Card
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -462,10 +513,11 @@ fun HomeScreen(
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF232C35), Color(0xFF10151A))
+                                        if (palette.isDark) listOf(Color(0xFF232C35), Color(0xFF10151A))
+                                        else listOf(Color(0xFFE0F2FE), Color(0xFFF0F9FF))
                                     )
                                 )
-                                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                                .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
                                 .clickable {
                                     viewModel.submitSearch("Google Images")
                                     onNavigateBrowserView()
@@ -479,13 +531,13 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Language,
                                     contentDescription = null,
-                                    tint = SoftCyan,
+                                    tint = if (palette.isDark) SoftCyan else ElectricBlue,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     "Image",
-                                    color = TextPrimaryDark,
+                                    color = palette.textPrimary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -496,20 +548,23 @@ fun HomeScreen(
                                     .size(50.dp)
                                     .align(Alignment.Center)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.08f)),
+                                    .background(
+                                        if (palette.isDark) Color.White.copy(alpha = 0.08f)
+                                        else Color.Black.copy(alpha = 0.06f)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Image,
                                     contentDescription = null,
-                                    tint = TextPrimaryDark,
+                                    tint = palette.textPrimary,
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
 
                             Text(
                                 "Search",
-                                color = TextPrimaryDark,
+                                color = palette.textPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -531,14 +586,14 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Outlined.TouchApp,
                             contentDescription = null,
-                            tint = EmeraldBright.copy(alpha = 0.85f),
+                            tint = palette.emeraldBright.copy(alpha = 0.85f),
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Scroll down for more",
                             fontSize = 12.sp,
-                            color = TextSecondaryDark,
+                            color = palette.textSecondary,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -548,9 +603,9 @@ fun HomeScreen(
                 if (visibility.speedDial) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Speed Dial", "+ Add") { showAddDial = true }
+                            HomeSectionTitle("Speed Dial", "+ Add", palette) { showAddDial = true }
                             if (speedDials.isEmpty()) {
-                                HomeEmptyCard("No shortcuts yet", "Add your favorite websites here.")
+                                HomeEmptyCard("No shortcuts yet", "Add your favorite websites here.", palette)
                             } else {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -570,7 +625,7 @@ fun HomeScreen(
                                                 modifier = Modifier
                                                     .size(54.dp)
                                                     .clip(RoundedCornerShape(18.dp))
-                                                    .background(DarkSurfaceElevated)
+                                                    .background(palette.surfaceElevated)
                                                     .border(
                                                         1.dp,
                                                         dial.color.copy(alpha = 0.35f),
@@ -589,7 +644,7 @@ fun HomeScreen(
                                             Text(
                                                 dial.title,
                                                 fontSize = 11.sp,
-                                                color = TextPrimaryDark,
+                                                color = palette.textPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -605,7 +660,7 @@ fun HomeScreen(
                 if (visibility.frequentSites) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Frequently Visited", null, null)
+                            HomeSectionTitle("Frequently Visited", null, palette, null)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(frequentSites) { site ->
                                     Surface(
@@ -616,11 +671,11 @@ fun HomeScreen(
                                             }
                                             .border(
                                                 1.dp,
-                                                Color.White.copy(alpha = 0.08f),
+                                                palette.subtleBorder,
                                                 RoundedCornerShape(16.dp)
                                             ),
                                         shape = RoundedCornerShape(16.dp),
-                                        color = DarkSurfaceCard
+                                        color = palette.surfaceCard
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(
@@ -635,7 +690,7 @@ fun HomeScreen(
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Spacer(Modifier.width(8.dp))
-                                            Text(site.title, fontSize = 12.sp, color = TextPrimaryDark)
+                                            Text(site.title, fontSize = 12.sp, color = palette.textPrimary)
                                         }
                                     }
                                 }
@@ -648,7 +703,7 @@ fun HomeScreen(
                 if (visibility.web3DApps) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Web3 Discovery", "Explore") {
+                            HomeSectionTitle("Web3 Discovery", "Explore", palette) {
                                 viewModel.submitSearch("https://dappradar.com")
                                 onNavigateBrowserView()
                             }
@@ -663,11 +718,11 @@ fun HomeScreen(
                                             }
                                             .border(
                                                 1.dp,
-                                                Color.White.copy(alpha = 0.08f),
+                                                palette.subtleBorder,
                                                 RoundedCornerShape(18.dp)
                                             ),
                                         shape = RoundedCornerShape(18.dp),
-                                        color = DarkSurfaceCard
+                                        color = palette.surfaceCard
                                     ) {
                                         Column(Modifier.padding(14.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -690,7 +745,7 @@ fun HomeScreen(
                                                         app.title,
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 13.sp,
-                                                        color = TextPrimaryDark
+                                                        color = palette.textPrimary
                                                     )
                                                     Text(
                                                         app.chain,
@@ -703,7 +758,7 @@ fun HomeScreen(
                                             Text(
                                                 app.description,
                                                 fontSize = 11.sp,
-                                                color = TextSecondaryDark,
+                                                color = palette.textSecondary,
                                                 maxLines = 2
                                             )
                                         }
@@ -718,12 +773,13 @@ fun HomeScreen(
                 if (visibility.bookmarks) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Bookmarks", "View All (${bookmarks.size})") {
+                            HomeSectionTitle("Bookmarks", "View All (${bookmarks.size})", palette) {
                                 showBookmarks = true
                             }
                             bookmarks.take(3).forEach { bookmark ->
                                 HomeBookmarkRow(
                                     bookmark = bookmark,
+                                    palette = palette,
                                     onClick = {
                                         viewModel.submitSearch(bookmark.url)
                                         onNavigateBrowserView()
@@ -739,11 +795,11 @@ fun HomeScreen(
                 if (visibility.recentVisited) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Recently Visited", "Clear") {
+                            HomeSectionTitle("Recently Visited", "Clear", palette) {
                                 viewModel.clearHistory()
                             }
                             recents.take(5).forEach { recent ->
-                                HomeRecentRow(recent) {
+                                HomeRecentRow(recent, palette) {
                                     viewModel.submitSearch(recent.url)
                                     onNavigateBrowserView()
                                 }
@@ -758,8 +814,8 @@ fun HomeScreen(
     if (showTabs) {
         ModalBottomSheet(
             onDismissRequest = { showTabs = false },
-            containerColor = DarkSheetBg,
-            contentColor = TextPrimaryDark,
+            containerColor = palette.sheetBg,
+            contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             TabSwitcherSheet(
@@ -782,8 +838,8 @@ fun HomeScreen(
     if (showBookmarks) {
         ModalBottomSheet(
             onDismissRequest = { showBookmarks = false },
-            containerColor = DarkSheetBg,
-            contentColor = TextPrimaryDark,
+            containerColor = palette.sheetBg,
+            contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Column(
@@ -796,11 +852,11 @@ fun HomeScreen(
                     "All Bookmarks (${bookmarks.size})",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimaryDark
+                    color = palette.textPrimary
                 )
                 Spacer(Modifier.height(14.dp))
                 if (bookmarks.isEmpty()) {
-                    HomeEmptyCard("No bookmarks saved", "Save pages to find them here.")
+                    HomeEmptyCard("No bookmarks saved", "Save pages to find them here.", palette)
                 } else {
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 500.dp),
@@ -809,6 +865,7 @@ fun HomeScreen(
                         items(bookmarks, key = { it.id }) { bookmark ->
                             HomeBookmarkRow(
                                 bookmark = bookmark,
+                                palette = palette,
                                 onClick = {
                                     viewModel.submitSearch(bookmark.url)
                                     showBookmarks = false
@@ -826,8 +883,8 @@ fun HomeScreen(
     if (showHistory) {
         ModalBottomSheet(
             onDismissRequest = { showHistory = false },
-            containerColor = DarkSheetBg,
-            contentColor = TextPrimaryDark,
+            containerColor = palette.sheetBg,
+            contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Column(
@@ -845,21 +902,21 @@ fun HomeScreen(
                         "Browsing History",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimaryDark
+                        color = palette.textPrimary
                     )
                     TextButton(onClick = { viewModel.clearHistory() }) {
-                        Text("Clear All", color = EmeraldBright)
+                        Text("Clear All", color = palette.emeraldBright)
                     }
                 }
                 if (recents.isEmpty()) {
-                    HomeEmptyCard("History is empty", "Your browsing history will appear here.")
+                    HomeEmptyCard("History is empty", "Your browsing history will appear here.", palette)
                 } else {
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 500.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(recents, key = { it.id }) { recent ->
-                            HomeRecentRow(recent) {
+                            HomeRecentRow(recent, palette) {
                                 viewModel.submitSearch(recent.url)
                                 showHistory = false
                                 onNavigateBrowserView()
@@ -874,8 +931,8 @@ fun HomeScreen(
     if (showQuickSettings) {
         ModalBottomSheet(
             onDismissRequest = { showQuickSettings = false },
-            containerColor = DarkSheetBg,
-            contentColor = TextPrimaryDark,
+            containerColor = palette.sheetBg,
+            contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             QuickSettingsSheet(
@@ -891,12 +948,11 @@ fun HomeScreen(
         }
     }
 
-    // Dark Reference Apps & Services Drawer Sheet
     if (showMoreMenu) {
         ModalBottomSheet(
             onDismissRequest = { showMoreMenu = false },
-            containerColor = DarkSheetBg,
-            contentColor = TextPrimaryDark,
+            containerColor = palette.sheetBg,
+            contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Column(
@@ -913,7 +969,7 @@ fun HomeScreen(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = DarkSurfaceElevated,
+                        color = palette.surfaceElevated,
                         modifier = Modifier
                             .size(42.dp)
                             .clickable {
@@ -925,14 +981,14 @@ fun HomeScreen(
                             Icon(
                                 Icons.Outlined.Settings,
                                 contentDescription = "Settings",
-                                tint = TextPrimaryDark
+                                tint = palette.textPrimary
                             )
                         }
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = DarkSurfaceElevated,
+                        color = palette.surfaceElevated,
                         modifier = Modifier
                             .size(42.dp)
                             .clickable {
@@ -944,19 +1000,18 @@ fun HomeScreen(
                             Icon(
                                 Icons.Outlined.CardGiftcard,
                                 contentDescription = "Rewards",
-                                tint = EmeraldBright
+                                tint = palette.emeraldBright
                             )
                         }
                     }
                 }
 
-                // Dark Purple/Emerald Feature Banner
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF231B38),
+                    color = if (palette.isDark) Color(0xFF231B38) else Color(0xFFF3E8FF),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Color(0xFF7C3AED).copy(alpha = 0.4f), RoundedCornerShape(18.dp))
+                        .border(1.dp, Color(0xFF7C3AED).copy(alpha = 0.35f), RoundedCornerShape(18.dp))
                         .clickable {
                             showMoreMenu = false
                             showProfile = true
@@ -969,25 +1024,24 @@ fun HomeScreen(
                     ) {
                         Text(
                             "Sign up to access special features",
-                            color = Color(0xFFC4B5FD),
+                            color = if (palette.isDark) Color(0xFFC4B5FD) else Color(0xFF6D28D9),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
                         Icon(
                             Icons.Default.ChevronRight,
                             contentDescription = null,
-                            tint = Color(0xFFC4B5FD)
+                            tint = if (palette.isDark) Color(0xFFC4B5FD) else Color(0xFF6D28D9)
                         )
                     }
                 }
 
-                // Dark Score and Win Card
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = DarkSurfaceCard,
+                    color = palette.surfaceCard,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                        .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -999,49 +1053,51 @@ fun HomeScreen(
                                 "SCORE AND WIN",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp,
-                                color = TextPrimaryDark
+                                color = palette.textPrimary
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 "Register, collect points and get rewards.",
                                 fontSize = 11.sp,
-                                color = TextSecondaryDark
+                                color = palette.textSecondary
                             )
                         }
                         Icon(
                             Icons.Default.Stars,
                             contentDescription = null,
-                            tint = Color(0xFFFBBF24),
+                            tint = Color(0xFFF59E0B),
                             modifier = Modifier.size(34.dp)
                         )
                     }
                 }
 
-                // Quick Actions: Downloads, History, Bookmarks
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DarkSheetMiniAction(
+                    AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.Download,
                         label = "Downloads",
+                        palette = palette,
                         modifier = Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
                         viewModel.submitSearch("chrome://downloads")
                         onNavigateBrowserView()
                     }
-                    DarkSheetMiniAction(
+                    AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.History,
                         label = "History",
+                        palette = palette,
                         modifier = Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
                         showHistory = true
                     }
-                    DarkSheetMiniAction(
+                    AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.BookmarkBorder,
                         label = "Bookmarks",
+                        palette = palette,
                         modifier = Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
@@ -1049,55 +1105,58 @@ fun HomeScreen(
                     }
                 }
 
-                // Services: Image, Movie, Music, Sport
                 Text(
                     "Services",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = TextPrimaryDark
+                    color = palette.textPrimary
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DarkServiceTile(
+                    AdaptiveServiceTile(
                         Icons.Outlined.Image,
                         "Image",
-                        Color(0xFF172B44),
-                        Color(0xFF60A5FA),
+                        if (palette.isDark) Color(0xFF172B44) else Color(0xFFDBEAFE),
+                        if (palette.isDark) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                        palette,
                         Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
                         viewModel.submitSearch("Google Images")
                         onNavigateBrowserView()
                     }
-                    DarkServiceTile(
+                    AdaptiveServiceTile(
                         Icons.Outlined.Movie,
                         "Movie",
-                        Color(0xFF382B14),
-                        Color(0xFFFBBF24),
+                        if (palette.isDark) Color(0xFF382B14) else Color(0xFFFEF3C7),
+                        if (palette.isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
+                        palette,
                         Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
                         viewModel.submitSearch("Movies")
                         onNavigateBrowserView()
                     }
-                    DarkServiceTile(
+                    AdaptiveServiceTile(
                         Icons.Outlined.MusicNote,
                         "Music",
-                        Color(0xFF3B1822),
-                        Color(0xFFF87171),
+                        if (palette.isDark) Color(0xFF3B1822) else Color(0xFFFEE2E2),
+                        if (palette.isDark) Color(0xFFF87171) else Color(0xFFDC2626),
+                        palette,
                         Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
                         viewModel.submitSearch("Music")
                         onNavigateBrowserView()
                     }
-                    DarkServiceTile(
+                    AdaptiveServiceTile(
                         Icons.Outlined.SportsSoccer,
                         "Sport",
-                        Color(0xFF133326),
-                        EmeraldBright,
+                        if (palette.isDark) Color(0xFF133326) else Color(0xFFD1FAE5),
+                        palette.emeraldBright,
+                        palette,
                         Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
@@ -1106,27 +1165,26 @@ fun HomeScreen(
                     }
                 }
 
-                // Bottom Utility Row: Calender, Weather, Calculator, Add
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DarkUtilityTile(Icons.Outlined.CalendarMonth, "Calender", Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.CalendarMonth, "Calender", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         viewModel.submitSearch("Calendar")
                         onNavigateBrowserView()
                     }
-                    DarkUtilityTile(Icons.Outlined.WbCloudy, "Weather", Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.WbCloudy, "Weather", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         viewModel.submitSearch("Weather")
                         onNavigateBrowserView()
                     }
-                    DarkUtilityTile(Icons.Outlined.Calculate, "Calculator", Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.Calculate, "Calculator", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         viewModel.submitSearch("Calculator")
                         onNavigateBrowserView()
                     }
-                    DarkUtilityTile(Icons.Default.Add, "Add", Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Default.Add, "Add", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showAddDial = true
                     }
@@ -1138,9 +1196,9 @@ fun HomeScreen(
     if (showAddDial) {
         AlertDialog(
             onDismissRequest = { showAddDial = false },
-            containerColor = DarkSurfaceElevated,
-            titleContentColor = TextPrimaryDark,
-            textContentColor = TextSecondaryDark,
+            containerColor = palette.surfaceElevated,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Add Speed Dial") },
             text = {
                 Column {
@@ -1165,11 +1223,11 @@ fun HomeScreen(
                     newTitle = ""
                     newUrl = ""
                     showAddDial = false
-                }) { Text("Add", color = EmeraldBright) }
+                }) { Text("Add", color = palette.emeraldBright) }
             },
             dismissButton = {
                 TextButton(onClick = { showAddDial = false }) {
-                    Text("Cancel", color = TextSecondaryDark)
+                    Text("Cancel", color = palette.textSecondary)
                 }
             }
         )
@@ -1178,13 +1236,13 @@ fun HomeScreen(
     if (showProfile) {
         AlertDialog(
             onDismissRequest = { showProfile = false },
-            containerColor = DarkSurfaceElevated,
-            titleContentColor = TextPrimaryDark,
-            textContentColor = TextSecondaryDark,
+            containerColor = palette.surfaceElevated,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("BeeBrowser Profile") },
             text = {
                 Column {
-                    Text("🐝  TechieBeeOP", fontWeight = FontWeight.Bold, color = TextPrimaryDark)
+                    Text("🐝  TechieBeeOP", fontWeight = FontWeight.Bold, color = palette.textPrimary)
                     Spacer(Modifier.height(8.dp))
                     Text("Your browser profile and Web3 identity")
                     Spacer(Modifier.height(10.dp))
@@ -1195,7 +1253,7 @@ fun HomeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showProfile = false }) {
-                    Text("Close", color = EmeraldBright)
+                    Text("Close", color = palette.emeraldBright)
                 }
             }
         )
@@ -1203,7 +1261,8 @@ fun HomeScreen(
 }
 
 @Composable
-private fun DarkReferenceBottomBar(
+private fun AdaptiveBottomBar(
+    palette: HomePalette,
     onHome: () -> Unit,
     onSearch: () -> Unit,
     onCenterAction: () -> Unit,
@@ -1213,15 +1272,10 @@ private fun DarkReferenceBottomBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .border(
-                1.dp,
-                EmeraldAccent.copy(alpha = 0.25f),
-                RoundedCornerShape(28.dp)
-            ),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         shape = RoundedCornerShape(28.dp),
-        color = DarkEmeraldGlass.copy(alpha = 0.94f),
-        shadowElevation = 14.dp
+        color = palette.bottomBarGlass,
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -1230,21 +1284,18 @@ private fun DarkReferenceBottomBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DarkBottomNavItem(Icons.Filled.Home, "Home", active = true, onClick = onHome)
-            DarkBottomNavItem(Icons.Outlined.Search, "Search", active = false, onClick = onSearch)
+            AdaptiveBottomNavItem(Icons.Filled.Home, "Home", active = true, palette = palette, onClick = onHome)
+            AdaptiveBottomNavItem(Icons.Outlined.Search, "Search", active = false, palette = palette, onClick = onSearch)
 
-            // Center Glowing Orb Button
             Box(
                 modifier = Modifier
-                    .size(50.dp)
-                    .shadow(10.dp, CircleShape)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
                             colors = listOf(Color(0xFF9333EA), Color(0xFF5B21B6))
                         )
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                     .clickable { onCenterAction() },
                 contentAlignment = Alignment.Center
             ) {
@@ -1252,24 +1303,25 @@ private fun DarkReferenceBottomBar(
                     imageVector = Icons.Default.AutoAwesome,
                     contentDescription = "Quick Actions",
                     tint = Color.White,
-                    modifier = Modifier.size(23.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
-            DarkBottomNavItem(Icons.Outlined.Tab, "Tabs", active = false, onClick = onTabs)
-            DarkBottomNavItem(Icons.Outlined.GridView, "Apps", active = false, onClick = onApps)
+            AdaptiveBottomNavItem(Icons.Outlined.Tab, "Tabs", active = false, palette = palette, onClick = onTabs)
+            AdaptiveBottomNavItem(Icons.Outlined.GridView, "Apps", active = false, palette = palette, onClick = onApps)
         }
     }
 }
 
 @Composable
-private fun DarkBottomNavItem(
+private fun AdaptiveBottomNavItem(
     icon: ImageVector,
     label: String,
     active: Boolean,
+    palette: HomePalette,
     onClick: () -> Unit
 ) {
-    val tint = if (active) EmeraldBright else TextSecondaryDark
+    val tint = if (active) palette.emeraldBright else palette.textSecondary
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
@@ -1289,17 +1341,18 @@ private fun DarkBottomNavItem(
 }
 
 @Composable
-private fun DarkSheetMiniAction(
+private fun AdaptiveSheetMiniAction(
     icon: ImageVector,
     label: String,
+    palette: HomePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceCard,
+        color = palette.surfaceCard,
         modifier = modifier
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .border(1.dp, palette.subtleBorder, RoundedCornerShape(16.dp))
             .clickable { onClick() }
     ) {
         Column(
@@ -1309,7 +1362,7 @@ private fun DarkSheetMiniAction(
             Icon(
                 icon,
                 contentDescription = label,
-                tint = EmeraldBright,
+                tint = palette.emeraldBright,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.height(6.dp))
@@ -1317,18 +1370,19 @@ private fun DarkSheetMiniAction(
                 label,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
-                color = TextPrimaryDark
+                color = palette.textPrimary
             )
         }
     }
 }
 
 @Composable
-private fun DarkServiceTile(
+private fun AdaptiveServiceTile(
     icon: ImageVector,
     label: String,
     containerColor: Color,
     iconTint: Color,
+    palette: HomePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -1348,14 +1402,15 @@ private fun DarkServiceTile(
             Icon(icon, contentDescription = label, tint = iconTint, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextPrimaryDark)
+        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = palette.textPrimary)
     }
 }
 
 @Composable
-private fun DarkUtilityTile(
+private fun AdaptiveUtilityTile(
     icon: ImageVector,
     label: String,
+    palette: HomePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -1365,11 +1420,11 @@ private fun DarkUtilityTile(
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = DarkSurfaceCard,
+            color = palette.surfaceCard,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp)
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .border(1.dp, palette.subtleBorder, RoundedCornerShape(16.dp))
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -1384,7 +1439,7 @@ private fun DarkUtilityTile(
         Text(
             label,
             fontSize = 11.sp,
-            color = TextSecondaryDark,
+            color = palette.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
@@ -1396,6 +1451,7 @@ private fun DarkUtilityTile(
 private fun HomeSectionTitle(
     title: String,
     action: String?,
+    palette: HomePalette,
     onAction: (() -> Unit)?
 ) {
     Row(
@@ -1407,13 +1463,13 @@ private fun HomeSectionTitle(
             title,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
-            color = TextPrimaryDark
+            color = palette.textPrimary
         )
         if (action != null && onAction != null) {
             Text(
                 action,
                 modifier = Modifier.clickable { onAction() },
-                color = EmeraldBright,
+                color = palette.emeraldBright,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1422,18 +1478,18 @@ private fun HomeSectionTitle(
 }
 
 @Composable
-private fun HomeEmptyCard(title: String, subtitle: String) {
+private fun HomeEmptyCard(title: String, subtitle: String, palette: HomePalette) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp)),
+            .border(1.dp, palette.subtleBorder, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceCard
+        color = palette.surfaceCard
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold, color = TextPrimaryDark)
+            Text(title, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
             Spacer(Modifier.height(4.dp))
-            Text(subtitle, fontSize = 12.sp, color = TextSecondaryDark)
+            Text(subtitle, fontSize = 12.sp, color = palette.textSecondary)
         }
     }
 }
@@ -1441,36 +1497,37 @@ private fun HomeEmptyCard(title: String, subtitle: String) {
 @Composable
 private fun HomeBookmarkRow(
     bookmark: BookmarkItem,
+    palette: HomePalette,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .border(1.dp, palette.subtleBorder, RoundedCornerShape(16.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceCard
+        color = palette.surfaceCard
     ) {
         Row(
             Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Bookmark, contentDescription = null, tint = EmeraldBright)
+            Icon(Icons.Default.Bookmark, contentDescription = null, tint = palette.emeraldBright)
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     bookmark.title,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimaryDark,
+                    color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     bookmark.url,
                     fontSize = 11.sp,
-                    color = TextSecondaryDark,
+                    color = palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1479,7 +1536,7 @@ private fun HomeBookmarkRow(
                 Icon(
                     Icons.Default.Close,
                     contentDescription = "Remove",
-                    tint = TextSecondaryDark
+                    tint = palette.textSecondary
                 )
             }
         }
@@ -1489,15 +1546,16 @@ private fun HomeBookmarkRow(
 @Composable
 private fun HomeRecentRow(
     recent: RecentVisitedItem,
+    palette: HomePalette,
     onClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .border(1.dp, palette.subtleBorder, RoundedCornerShape(16.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceCard
+        color = palette.surfaceCard
     ) {
         Row(
             Modifier.padding(12.dp),
@@ -1507,10 +1565,10 @@ private fun HomeRecentRow(
                 Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(EmeraldAccent.copy(alpha = 0.18f)),
+                    .background(palette.emeraldAccent.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(recent.faviconText, color = EmeraldBright, fontWeight = FontWeight.Bold)
+                Text(recent.faviconText, color = palette.emeraldBright, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
@@ -1518,19 +1576,19 @@ private fun HomeRecentRow(
                     recent.title,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimaryDark,
+                    color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     recent.url,
                     fontSize = 11.sp,
-                    color = TextSecondaryDark,
+                    color = palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(recent.timestamp, fontSize = 10.sp, color = TextSecondaryDark)
+            Text(recent.timestamp, fontSize = 10.sp, color = palette.textSecondary)
         }
     }
 }
