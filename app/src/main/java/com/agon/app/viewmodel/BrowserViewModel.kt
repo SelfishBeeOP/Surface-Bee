@@ -96,7 +96,7 @@ fun BrowserViewScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var isToolbarVisible by remember { mutableStateOf(true) }
+    val isToolbarVisible by remember { mutableStateOf(true) }
     var showTabSwitcherSheet by remember { mutableStateOf(false) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showCustomizerSheet by remember { mutableStateOf(false) }
@@ -132,7 +132,7 @@ fun BrowserViewScreen(
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-            // 1. FULL-SCREEN WEB CONTENT (Scrolls underneath floating top & bottom bars)
+            // 1. FULL-SCREEN WEB CONTENT (Scrolls underneath floating top & bottom glass bars)
             Box(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -145,6 +145,10 @@ fun BrowserViewScreen(
                             reloadTrigger = reloadTrigger,
                             backTrigger = backTrigger,
                             forwardTrigger = forwardTrigger,
+                            contentPadding = PaddingValues(
+                                top = topOverlayPadding.calculateTopPadding(),
+                                bottom = bottomOverlayPadding.calculateBottomPadding()
+                            ),
                             onPageStarted = {
                                 viewModel.onWebPageStarted()
                             },
@@ -165,6 +169,10 @@ fun BrowserViewScreen(
 
                     WebPageState.OFFLINE -> {
                         RenderOfflineStateView(
+                            contentPadding = PaddingValues(
+                                top = topOverlayPadding.calculateTopPadding(),
+                                bottom = bottomOverlayPadding.calculateBottomPadding()
+                            ),
                             onRetry = {
                                 viewModel.reloadPage()
                             }
@@ -174,6 +182,10 @@ fun BrowserViewScreen(
                     WebPageState.ERROR -> {
                         RenderErrorStateView(
                             url = activeUrl,
+                            contentPadding = PaddingValues(
+                                top = topOverlayPadding.calculateTopPadding(),
+                                bottom = bottomOverlayPadding.calculateBottomPadding()
+                            ),
                             onReload = {
                                 viewModel.reloadPage()
                             },
@@ -184,6 +196,10 @@ fun BrowserViewScreen(
                     WebPageState.EMPTY -> {
                         RenderEmptyPageStateView(
                             searchEngineName = searchEngine.name,
+                            contentPadding = PaddingValues(
+                                top = topOverlayPadding.calculateTopPadding(),
+                                bottom = bottomOverlayPadding.calculateBottomPadding()
+                            ),
                             onSearch = {
                                 viewModel.submitSearch(it)
                             }
@@ -192,7 +208,7 @@ fun BrowserViewScreen(
                 }
             }
 
-            // 2. FLOATING TOP STACK (Address Bar + optional Top Toolbar)
+            // 2. FLOATING TOP STACK (Address Bar + optional Top Glass Toolbar)
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -264,7 +280,7 @@ fun BrowserViewScreen(
                 }
             }
 
-            // 3. FLOATING BOTTOM BAR (Floats over bottom edge while content scrolls under)
+            // 3. FLOATING BOTTOM GLASS BAR (Floats over bottom edge while content scrolls underneath)
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
                 AnimatedVisibility(
                     visible = isToolbarVisible,
@@ -311,10 +327,6 @@ fun BrowserViewScreen(
                     )
                 }
             }
-
-            // Keep overlay metrics accessible for WebView padding extensions if needed
-            val _unusedTop = topOverlayPadding
-            val _unusedBottom = bottomOverlayPadding
         }
     }
 
@@ -694,10 +706,13 @@ private fun handleToolbarAction(
 
 @Composable
 private fun RenderOfflineStateView(
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     onRetry: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -774,11 +789,14 @@ private fun RenderOfflineStateView(
 @Composable
 private fun RenderErrorStateView(
     url: String,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     onReload: () -> Unit,
     onGoHome: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -871,10 +889,13 @@ private fun RenderErrorStateView(
 @Composable
 private fun RenderEmptyPageStateView(
     searchEngineName: String,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     onSearch: (String) -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Column(
