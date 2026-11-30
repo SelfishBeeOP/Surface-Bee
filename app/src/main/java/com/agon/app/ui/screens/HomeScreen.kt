@@ -1,8 +1,7 @@
+
 package com.agon.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,11 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Launch
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,10 +62,10 @@ import com.agon.app.ui.components.BeeBottomNav
 import com.agon.app.ui.components.BrandHeader
 import com.agon.app.ui.components.BrowserMoreMenuSheet
 import com.agon.app.ui.components.FloatingAddressBar
-import com.agon.app.ui.components.GlassButton
 import com.agon.app.ui.components.GlassCard
 import com.agon.app.ui.components.GlassSurface
 import com.agon.app.ui.components.QuickSettingsSheet
+import com.agon.app.ui.components.TabSwitcherSheet
 import com.agon.app.ui.theme.ElectricBlue
 import com.agon.app.ui.theme.SoftCyan
 import com.agon.app.ui.theme.Web3Green
@@ -91,6 +88,7 @@ fun HomeScreen(
     val dApps by viewModel.dApps.collectAsState()
     val visibility by viewModel.sectionVisibility.collectAsState()
     val tabCount by viewModel.tabCount.collectAsState()
+    val tabs by viewModel.tabs.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -99,6 +97,9 @@ fun HomeScreen(
     var showMoreMenuSheet by remember { mutableStateOf(false) }
     var showAddSpeedDialDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
+    var showTabSwitcherSheet by remember { mutableStateOf(false) }
+    var showBookmarksSheet by remember { mutableStateOf(false) }
+    var showHistorySheet by remember { mutableStateOf(false) }
 
     var newDialTitle by remember { mutableStateOf("") }
     var newDialUrl by remember { mutableStateOf("") }
@@ -117,11 +118,11 @@ fun HomeScreen(
             BeeBottomNav(
                 activeTab = "home",
                 tabCount = tabCount,
-                onHomeClick = { /* Already on Home */ },
-                onBackClick = { viewModel.submitSearch("back") },
-                onForwardClick = { viewModel.submitSearch("forward") },
+                onHomeClick = {},
+                onBackClick = { viewModel.goBack() },
+                onForwardClick = { viewModel.goForward() },
                 onNewTabClick = { viewModel.addNewTab() },
-                onTabsCounterClick = { viewModel.addNewTab() },
+                onTabsCounterClick = { showTabSwitcherSheet = true },
                 onMenuClick = { showMoreMenuSheet = true }
             )
         }
@@ -142,7 +143,6 @@ fun HomeScreen(
                 )
             }
 
-            // Floating Address Bar Component
             item {
                 FloatingAddressBar(
                     query = searchQuery,
@@ -160,7 +160,6 @@ fun HomeScreen(
                 )
             }
 
-            // Speed Dial Shortcuts Grid
             if (visibility.speedDial) {
                 item {
                     SectionHeader(
@@ -183,14 +182,15 @@ fun HomeScreen(
                                     viewModel.submitSearch(dial.url)
                                     onNavigateBrowserView()
                                 },
-                                onDelete = { viewModel.removeSpeedDial(dial.id) }
+                                onDelete = {
+                                    viewModel.removeSpeedDial(dial.id)
+                                }
                             )
                         }
                     }
                 }
             }
 
-            // Frequently Visited Row
             if (visibility.frequentSites) {
                 item {
                     SectionHeader(
@@ -216,7 +216,6 @@ fun HomeScreen(
                 }
             }
 
-            // Web3 DApps Discovery Section
             if (visibility.web3DApps) {
                 item {
                     SectionHeader(
@@ -245,16 +244,12 @@ fun HomeScreen(
                 }
             }
 
-            // Bookmarks Preview
             if (visibility.bookmarks) {
                 item {
                     SectionHeader(
                         title = "Bookmarks",
                         actionLabel = "View All (${bookmarks.size})",
-                        onActionClick = {
-                            viewModel.submitSearch("chrome://bookmarks")
-                            onNavigateBrowserView()
-                        }
+                        onActionClick = { showBookmarksSheet = true }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -266,20 +261,21 @@ fun HomeScreen(
                                     viewModel.submitSearch(bookmark.url)
                                     onNavigateBrowserView()
                                 },
-                                onDelete = { viewModel.removeBookmark(bookmark.id) }
+                                onDelete = {
+                                    viewModel.removeBookmark(bookmark.id)
+                                }
                             )
                         }
                     }
                 }
             }
 
-            // Recently Visited List
             if (visibility.recentVisited) {
                 item {
                     SectionHeader(
                         title = "Recently Visited",
                         actionLabel = "Clear History",
-                        onActionClick = { viewModel.submitSearch("History cleared") }
+                        onActionClick = { viewModel.clearHistory() }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -303,17 +299,162 @@ fun HomeScreen(
         }
     }
 
-    // Quick Settings Modal Sheet
+    // Tab Switcher
+    if (showTabSwitcherSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showTabSwitcherSheet = false },
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
+        ) {
+            TabSwitcherSheet(
+                tabs = tabs,
+                onSelectTab = { id ->
+                    viewModel.openTab(id)
+                    showTabSwitcherSheet = false
+                    onNavigateBrowserView()
+                },
+                onCloseTab = { id ->
+                    viewModel.closeTab(id)
+                },
+                onNewTab = {
+                    viewModel.addNewTab()
+                    showTabSwitcherSheet = false
+                    onNavigateBrowserView()
+                }
+            )
+        }
+    }
+
+    // All Bookmarks
+    if (showBookmarksSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showBookmarksSheet = false },
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Text(
+                    text = "All Bookmarks (${bookmarks.size})",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (bookmarks.isEmpty()) {
+                    Text(
+                        text = "No bookmarks saved yet.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.height(450.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(bookmarks, key = { it.id }) { bookmark ->
+                            BookmarkRow(
+                                bookmark = bookmark,
+                                onClick = {
+                                    viewModel.submitSearch(bookmark.url)
+                                    showBookmarksSheet = false
+                                    onNavigateBrowserView()
+                                },
+                                onDelete = {
+                                    viewModel.removeBookmark(bookmark.id)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Browsing History
+    if (showHistorySheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showHistorySheet = false },
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Browsing History (${recents.size})",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    TextButton(
+                        onClick = { viewModel.clearHistory() },
+                        enabled = recents.isNotEmpty()
+                    ) {
+                        Text("Clear All", color = ElectricBlue)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (recents.isEmpty()) {
+                    Text(
+                        text = "Your browsing history is empty.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.height(450.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(recents, key = { it.id }) { recent ->
+                            RecentVisitedRow(
+                                recent = recent,
+                                onClick = {
+                                    viewModel.submitSearch(recent.url)
+                                    showHistorySheet = false
+                                    onNavigateBrowserView()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Quick Settings
     if (showQuickSettingsSheet) {
         ModalBottomSheet(
             onDismissRequest = { showQuickSettingsSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             QuickSettingsSheet(
                 currentTheme = themeMode,
                 sectionVisibility = visibility,
                 onThemeChange = { viewModel.setThemeMode(it) },
-                onToggleSection = { key, show -> viewModel.toggleSection(key, show) },
+                onToggleSection = { key, show ->
+                    viewModel.toggleSection(key, show)
+                },
                 onOpenFullSettings = {
                     showQuickSettingsSheet = false
                     onNavigateSettingsScreen()
@@ -322,16 +463,21 @@ fun HomeScreen(
         }
     }
 
-    // More Menu Sheet
+    // More Menu
     if (showMoreMenuSheet) {
         ModalBottomSheet(
             onDismissRequest = { showMoreMenuSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             BrowserMoreMenuSheet(
                 onAddBookmark = {
                     showMoreMenuSheet = false
-                    viewModel.addBookmark("Current Page", "https://bee.browser/current")
+                    viewModel.addBookmark(
+                        "Current Page",
+                        "https://bee.browser/current"
+                    )
                 },
                 onAddSpeedDial = {
                     showMoreMenuSheet = false
@@ -339,19 +485,21 @@ fun HomeScreen(
                 },
                 onOpenHistory = {
                     showMoreMenuSheet = false
-                    viewModel.submitSearch("chrome://history")
+                    showHistorySheet = true
                 },
                 onOpenDownloads = {
                     showMoreMenuSheet = false
                     viewModel.submitSearch("chrome://downloads")
+                    onNavigateBrowserView()
                 },
                 onOpenExtensions = {
                     showMoreMenuSheet = false
                     viewModel.submitSearch("chrome://extensions")
+                    onNavigateBrowserView()
                 },
                 onPrivacyShield = {
                     showMoreMenuSheet = false
-                    viewModel.submitSearch("Privacy Shield Status: Active & Secured")
+                    viewModel.togglePrivacyShield()
                 },
                 onOpenSettings = {
                     showMoreMenuSheet = false
@@ -361,7 +509,7 @@ fun HomeScreen(
         }
     }
 
-    // Dialog for Adding Speed Dial Shortcut
+    // Add Speed Dial Dialog
     if (showAddSpeedDialDialog) {
         AlertDialog(
             onDismissRequest = { showAddSpeedDialDialog = false },
@@ -422,14 +570,28 @@ fun HomeScreen(
                         ) {
                             Text("🐝", fontSize = 24.sp)
                         }
+
                         Spacer(modifier = Modifier.width(12.dp))
+
                         Column {
-                            Text("Bee User #8842", fontWeight = FontWeight.Bold)
-                            Text("0x71C...3B92", fontSize = 12.sp, color = SoftCyan)
+                            Text(
+                                "Bee User #8842",
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "0x71C...3B92",
+                                fontSize = 12.sp,
+                                color = SoftCyan
+                            )
                         }
                     }
+
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Features enabled:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Features enabled:",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("• Built-in AdBlocker Active", fontSize = 13.sp)
                     Text("• Web3 Provider Wallet Connected", fontSize = 13.sp)
@@ -550,7 +712,9 @@ private fun FrequentSitePill(
                     color = item.color
                 )
             }
+
             Spacer(modifier = Modifier.width(8.dp))
+
             Text(
                 text = item.title,
                 fontSize = 12.sp,
@@ -676,6 +840,7 @@ private fun BookmarkRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 Text(
                     text = bookmark.url,
                     fontSize = 11.sp,
@@ -740,6 +905,7 @@ private fun RecentVisitedRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 Text(
                     text = recent.url,
                     fontSize = 11.sp,
