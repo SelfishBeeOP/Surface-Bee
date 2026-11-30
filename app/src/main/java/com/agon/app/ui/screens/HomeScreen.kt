@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -29,22 +30,27 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.agon.app.data.BookmarkItem
 import com.agon.app.data.RecentVisitedItem
 import com.agon.app.ui.components.*
 import com.agon.app.ui.theme.*
 import com.agon.app.viewmodel.BrowserViewModel
 
+private const val DAY_CITY_WALLPAPER =
+    "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1080&q=80"
+private const val NIGHT_CITY_WALLPAPER =
+    "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1080&q=80"
+
 private data class HomePalette(
     val isDark: Boolean,
     val baseBg: Color,
-    val heroTop: Color,
-    val heroMid: Color,
     val surfaceGlass: Color,
     val surfaceElevated: Color,
     val sheetBg: Color,
@@ -59,32 +65,28 @@ private fun getHomePalette(isDark: Boolean): HomePalette {
     return if (isDark) {
         HomePalette(
             isDark = true,
-            baseBg = Color(0xFF090C14),
-            heroTop = Color(0xFF1A233A),
-            heroMid = Color(0xFF111726),
-            surfaceGlass = Color(0xFF161D2E).copy(alpha = 0.78f),
-            surfaceElevated = Color(0xFF1E273D),
+            baseBg = Color(0xFF0A0D14),
+            surfaceGlass = Color(0xFF151C2B).copy(alpha = 0.80f),
+            surfaceElevated = Color(0xFF1D263B),
             sheetBg = Color(0xFF111622),
             accentPrimary = Color(0xFF60A5FA),
             accentViolet = Color(0xFFA855F7),
             textPrimary = Color(0xFFF8FAFC),
-            textSecondary = Color(0xFF94A3B8),
-            glassBorder = Color.White.copy(alpha = 0.14f)
+            textSecondary = Color(0xFFCBD5E1),
+            glassBorder = Color.White.copy(alpha = 0.16f)
         )
     } else {
         HomePalette(
             isDark = false,
-            baseBg = Color(0xFFF3F6FC),
-            heroTop = Color(0xFFD5E3FA),
-            heroMid = Color(0xFFE7EFFC),
+            baseBg = Color(0xFFF4F6FA),
             surfaceGlass = Color.White.copy(alpha = 0.86f),
             surfaceElevated = Color.White,
             sheetBg = Color(0xFFF8FAFC),
             accentPrimary = Color(0xFF2563EB),
             accentViolet = Color(0xFF7C3AED),
             textPrimary = Color(0xFF0F172A),
-            textSecondary = Color(0xFF475569),
-            glassBorder = Color.White.copy(alpha = 0.85f)
+            textSecondary = Color(0xFF334155),
+            glassBorder = Color.White.copy(alpha = 0.90f)
         )
     }
 }
@@ -124,11 +126,9 @@ fun HomeScreen(
     val tabs by viewModel.tabs.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
 
-    // Logged-in / Profile Name
     var userName by remember { mutableStateOf("Techie") }
     var tempUserName by remember { mutableStateOf("Techie") }
 
-    // Modular Canvas Widget Toggles
     var showCanvasSpeedDial by remember { mutableStateOf(false) }
     var showCanvasMarket by remember { mutableStateOf(false) }
     var showCanvasHistory by remember { mutableStateOf(false) }
@@ -202,13 +202,36 @@ fun HomeScreen(
                 .fillMaxSize()
                 .background(palette.baseBg)
         ) {
-            AmbientHeroBackdrop(
-                isDark = isDark,
-                palette = palette,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(330.dp)
-            )
+                    .height(430.dp)
+            ) {
+                AsyncImage(
+                    model = if (isDark) NIGHT_CITY_WALLPAPER else DAY_CITY_WALLPAPER,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = if (isDark) listOf(
+                                    Color(0xFF0A0D14).copy(alpha = 0.72f),
+                                    Color(0xFF0A0D14).copy(alpha = 0.52f),
+                                    palette.baseBg
+                                ) else listOf(
+                                    Color.White.copy(alpha = 0.78f),
+                                    Color.White.copy(alpha = 0.48f),
+                                    palette.baseBg
+                                )
+                            )
+                        )
+                )
+            }
 
             LazyColumn(
                 modifier = Modifier
@@ -222,7 +245,7 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Top Bar: Profile/Man Icon (Left) + Customize, Day/Night, Settings (Right)
+                // 1. Top Bar: Colorful Profile Avatar + Customize, Theme, Settings
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -236,14 +259,10 @@ fun HomeScreen(
                                 .clip(CircleShape)
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(
-                                            palette.accentPrimary.copy(alpha = 0.25f),
-                                            palette.accentViolet.copy(alpha = 0.25f)
-                                        )
+                                        listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))
                                     )
                                 )
-                                .background(palette.surfaceGlass)
-                                .border(1.dp, palette.glassBorder, CircleShape)
+                                .border(1.2.dp, palette.glassBorder, CircleShape)
                                 .clickable {
                                     tempUserName = userName
                                     showProfile = true
@@ -253,7 +272,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Person,
                                 contentDescription = "Profile",
-                                tint = palette.textPrimary,
+                                tint = Color.White,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -262,7 +281,7 @@ fun HomeScreen(
                             GlassIconPill(
                                 icon = Icons.Outlined.DashboardCustomize,
                                 contentDescription = "Customize Home Widgets",
-                                tint = palette.textPrimary,
+                                tint = Color(0xFF38BDF8),
                                 palette = palette
                             ) {
                                 showWidgetCustomizer = true
@@ -271,7 +290,7 @@ fun HomeScreen(
                             GlassIconPill(
                                 icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                                 contentDescription = "Toggle Day/Night",
-                                tint = if (isDark) Color(0xFFFBBF24) else Color(0xFF4F46E5),
+                                tint = if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
                                 palette = palette
                             ) {
                                 viewModel.setThemeMode(if (isDark) ThemeMode.LIGHT else ThemeMode.DARK)
@@ -280,7 +299,7 @@ fun HomeScreen(
                             GlassIconPill(
                                 icon = Icons.Outlined.Settings,
                                 contentDescription = "Settings",
-                                tint = palette.textPrimary,
+                                tint = Color(0xFFC084FC),
                                 palette = palette
                             ) {
                                 onNavigateSettingsScreen()
@@ -317,8 +336,8 @@ fun HomeScreen(
                                 )
                                 .clip(RoundedCornerShape(28.dp))
                                 .background(
-                                    if (isDark) Color(0xFF171F32).copy(alpha = 0.86f)
-                                    else Color.White.copy(alpha = 0.94f)
+                                    if (isDark) Color(0xFF171F32).copy(alpha = 0.90f)
+                                    else Color.White.copy(alpha = 0.96f)
                                 )
                                 .border(
                                     width = 1.2.dp,
@@ -340,18 +359,11 @@ fun HomeScreen(
                                     .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Updated Gradient Google "G" Badge
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
+                                        .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(
-                                            Brush.linearGradient(
-                                                listOf(
-                                                    Color(0xFF4285F4).copy(alpha = 0.18f),
-                                                    Color(0xFF34A853).copy(alpha = 0.15f)
-                                                )
-                                            )
-                                        )
                                         .clickable {
                                             viewModel.setSearchEngine(searchEngine)
                                             viewModel.submitSearch(
@@ -361,15 +373,10 @@ fun HomeScreen(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "G",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color(0xFF4285F4)
-                                    )
+                                    GradientGoogleGIcon(modifier = Modifier.size(24.dp))
                                 }
 
-                                Spacer(Modifier.width(12.dp))
+                                Spacer(Modifier.width(11.dp))
 
                                 Box(
                                     modifier = Modifier
@@ -398,6 +405,7 @@ fun HomeScreen(
                                     }
                                 }
 
+                                // Google Lens Icon
                                 IconButton(
                                     onClick = {
                                         viewModel.submitSearch("Google Lens")
@@ -405,14 +413,10 @@ fun HomeScreen(
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.CenterFocusWeak,
-                                        contentDescription = "Visual Search",
-                                        tint = palette.textSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    GoogleLensIcon(modifier = Modifier.size(21.dp))
                                 }
 
+                                // Google Widget Style Mic Icon
                                 IconButton(
                                     onClick = {
                                         viewModel.submitSearch("Voice Search")
@@ -420,12 +424,7 @@ fun HomeScreen(
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Mic,
-                                        contentDescription = "Voice Search",
-                                        tint = palette.accentPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    GoogleWidgetMicIcon(modifier = Modifier.size(21.dp))
                                 }
                             }
                         }
@@ -939,7 +938,7 @@ fun HomeScreen(
                             Icon(
                                 Icons.Outlined.Settings,
                                 contentDescription = "Settings",
-                                tint = palette.textPrimary
+                                tint = Color(0xFFC084FC)
                             )
                         }
                     }
@@ -959,7 +958,7 @@ fun HomeScreen(
                             Icon(
                                 Icons.Outlined.Person,
                                 contentDescription = "Account",
-                                tint = palette.accentPrimary
+                                tint = Color(0xFF38BDF8)
                             )
                         }
                     }
@@ -972,6 +971,7 @@ fun HomeScreen(
                     AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.Download,
                         label = "Downloads",
+                        iconTint = Color(0xFF38BDF8),
                         palette = palette,
                         modifier = Modifier.weight(1f)
                     ) {
@@ -982,6 +982,7 @@ fun HomeScreen(
                     AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.History,
                         label = "History",
+                        iconTint = Color(0xFFF59E0B),
                         palette = palette,
                         modifier = Modifier.weight(1f)
                     ) {
@@ -991,6 +992,7 @@ fun HomeScreen(
                     AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.BookmarkBorder,
                         label = "Bookmarks",
+                        iconTint = Color(0xFFA855F7),
                         palette = palette,
                         modifier = Modifier.weight(1f)
                     ) {
@@ -1009,21 +1011,22 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AdaptiveUtilityTile(Icons.Outlined.DashboardCustomize, "Widgets", palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.DashboardCustomize, "Widgets", Color(0xFF38BDF8), palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showWidgetCustomizer = true
                     }
-                    AdaptiveUtilityTile(Icons.Outlined.ShowChart, "Markets", palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.ShowChart, "Markets", Color(0xFF10B981), palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showCanvasMarket = true
                     }
-                    AdaptiveUtilityTile(Icons.Outlined.AddLink, "Add Dial", palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.AddLink, "Add Dial", Color(0xFFF59E0B), palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showAddDial = true
                     }
                     AdaptiveUtilityTile(
                         if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                         if (isDark) "Day Mode" else "Night Mode",
+                        if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
                         palette,
                         Modifier.weight(1f)
                     ) {
@@ -1117,71 +1120,177 @@ fun HomeScreen(
     }
 }
 
+/**
+ * Updated Gradient Google "G" Logo (Red -> Yellow -> Green -> Blue blend)
+ */
 @Composable
-private fun AmbientHeroBackdrop(
-    isDark: Boolean,
-    palette: HomePalette,
-    modifier: Modifier = Modifier
-) {
+private fun GradientGoogleGIcon(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = if (isDark) listOf(
-                    Color(0xFF1E294B),
-                    Color(0xFF131A30),
-                    palette.baseBg
-                ) else listOf(
-                    Color(0xFFC7DAFA),
-                    Color(0xFFE3ECFC),
-                    palette.baseBg
-                )
+        val strokeW = size.minDimension * 0.19f
+        val inset = strokeW * 0.55f
+        val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+
+        val gradientBrush = Brush.sweepGradient(
+            colors = listOf(
+                Color(0xFF4285F4), // Blue
+                Color(0xFFEA4335), // Red
+                Color(0xFFFBBC05), // Yellow
+                Color(0xFF34A853), // Green
+                Color(0xFF4285F4)  // Blue loop
             )
         )
 
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = if (isDark) listOf(
-                    Color(0xFF6366F1).copy(alpha = 0.24f),
-                    Color(0xFF38BDF8).copy(alpha = 0.08f),
-                    Color.Transparent
-                ) else listOf(
-                    Color.White.copy(alpha = 0.85f),
-                    Color(0xFF93C5FD).copy(alpha = 0.22f),
-                    Color.Transparent
-                ),
-                center = Offset(size.width * 0.72f, size.height * 0.28f),
-                radius = size.width * 0.65f
+        drawArc(
+            brush = gradientBrush,
+            startAngle = 36f,
+            sweepAngle = 296f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = arcSize,
+            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+        )
+
+        // Horizontal crossbar of G
+        drawLine(
+            brush = Brush.horizontalGradient(
+                listOf(Color(0xFF4285F4), Color(0xFF34A853))
             ),
-            radius = size.width * 0.65f,
-            center = Offset(size.width * 0.72f, size.height * 0.28f)
+            start = Offset(size.width * 0.52f, size.height * 0.50f),
+            end = Offset(size.width - inset * 0.4f, size.height * 0.50f),
+            strokeWidth = strokeW,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/**
+ * Google Lens Icon (Rounded corner brackets + camera ring + inner dot)
+ */
+@Composable
+private fun GoogleLensIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokeW = size.minDimension * 0.11f
+        val pad = size.minDimension * 0.12f
+        val bracketLen = size.minDimension * 0.24f
+        val r = size.minDimension * 0.18f
+
+        val red = Color(0xFFEA4335)
+        val yellow = Color(0xFFFBBC05)
+        val blue = Color(0xFF4285F4)
+        val green = Color(0xFF34A853)
+
+        // Top-left bracket (Red)
+        drawPath(
+            path = Path().apply {
+                moveTo(pad, pad + bracketLen)
+                lineTo(pad, pad + r)
+                quadraticTo(pad, pad, pad + r, pad)
+                lineTo(pad + bracketLen, pad)
+            },
+            color = red,
+            style = Stroke(width = strokeW, cap = StrokeCap.Round)
         )
 
-        val skylineColor = if (isDark) {
-            Color(0xFF0E1322).copy(alpha = 0.75f)
-        } else {
-            Color(0xFF94A3B8).copy(alpha = 0.22f)
-        }
-        val buildingHeights = listOf(0.42f, 0.56f, 0.36f, 0.64f, 0.48f, 0.58f, 0.38f, 0.52f, 0.44f)
-        val buildingWidth = size.width / buildingHeights.size
-        buildingHeights.forEachIndexed { index, heightRatio ->
-            val topY = size.height * (1f - heightRatio * 0.52f)
-            drawRect(
-                color = skylineColor,
-                topLeft = Offset(index * buildingWidth + 2f, topY),
-                size = Size(buildingWidth - 4f, size.height - topY)
-            )
-        }
+        // Top-right bracket (Yellow)
+        drawPath(
+            path = Path().apply {
+                moveTo(size.width - pad - bracketLen, pad)
+                lineTo(size.width - pad - r, pad)
+                quadraticTo(size.width - pad, pad, size.width - pad, pad + r)
+                lineTo(size.width - pad, pad + bracketLen)
+            },
+            color = yellow,
+            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+        )
 
+        // Bottom-left bracket (Blue)
+        drawPath(
+            path = Path().apply {
+                moveTo(pad, size.height - pad - bracketLen)
+                lineTo(pad, size.height - pad - r)
+                quadraticTo(pad, size.height - pad, pad + r, size.height - pad)
+                lineTo(pad + bracketLen, size.height - pad)
+            },
+            color = blue,
+            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+        )
+
+        // Center lens ring (Blue/Cyan)
+        drawCircle(
+            color = blue,
+            radius = size.minDimension * 0.21f,
+            center = Offset(size.width * 0.5f, size.height * 0.5f),
+            style = Stroke(width = strokeW)
+        )
+
+        // Bottom-right small green dot
+        drawCircle(
+            color = green,
+            radius = size.minDimension * 0.085f,
+            center = Offset(size.width - pad - size.minDimension * 0.06f, size.height - pad - size.minDimension * 0.06f)
+        )
+    }
+}
+
+/**
+ * Google Widget Style Mic Icon (Four-color capsule + stand)
+ */
+@Composable
+private fun GoogleWidgetMicIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val capsuleW = w * 0.34f
+        val capsuleH = h * 0.48f
+        val capsuleLeft = (w - capsuleW) / 2f
+        val capsuleTop = h * 0.10f
+        val strokeW = w * 0.11f
+
+        // Blue top/left mic body
+        drawRoundRect(
+            color = Color(0xFF4285F4),
+            topLeft = Offset(capsuleLeft, capsuleTop),
+            size = Size(capsuleW, capsuleH),
+            cornerRadius = CornerRadius(capsuleW / 2f, capsuleW / 2f)
+        )
+
+        // Red & Yellow accent bands on mic capsule
         drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    palette.baseBg.copy(alpha = 0.85f),
-                    palette.baseBg
-                ),
-                startY = size.height * 0.48f,
-                endY = size.height
-            )
+            color = Color(0xFFEA4335),
+            topLeft = Offset(capsuleLeft, capsuleTop + capsuleH * 0.52f),
+            size = Size(capsuleW * 0.55f, capsuleH * 0.22f)
+        )
+        drawRect(
+            color = Color(0xFFFBBC05),
+            topLeft = Offset(capsuleLeft + capsuleW * 0.45f, capsuleTop + capsuleH * 0.52f),
+            size = Size(capsuleW * 0.55f, capsuleH * 0.22f)
+        )
+
+        // Green bottom arc cradle
+        drawArc(
+            color = Color(0xFF34A853),
+            startAngle = 15f,
+            sweepAngle = 150f,
+            useCenter = false,
+            topLeft = Offset(w * 0.24f, h * 0.34f),
+            size = Size(w * 0.52f, h * 0.42f),
+            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+        )
+
+        // Stem & base line
+        drawLine(
+            color = Color(0xFFEA4335),
+            start = Offset(w * 0.5f, h * 0.76f),
+            end = Offset(w * 0.5f, h * 0.90f),
+            strokeWidth = strokeW,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color(0xFF4285F4),
+            start = Offset(w * 0.34f, h * 0.90f),
+            end = Offset(w * 0.66f, h * 0.90f),
+            strokeWidth = strokeW,
+            cap = StrokeCap.Round
         )
     }
 }
@@ -1271,17 +1380,17 @@ private fun LiquidFrostedBottomBar(
     val liquidBodyBrush = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF25304A).copy(alpha = 0.76f),
-                Color(0xFF141B2B).copy(alpha = 0.88f),
-                Color(0xFF0D111C).copy(alpha = 0.94f)
+                Color(0xFF25304A).copy(alpha = 0.78f),
+                Color(0xFF141B2B).copy(alpha = 0.90f),
+                Color(0xFF0D111C).copy(alpha = 0.95f)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.92f),
-                Color(0xFFF1F5FB).copy(alpha = 0.84f),
-                Color(0xFFE5EDF9).copy(alpha = 0.90f)
+                Color.White.copy(alpha = 0.94f),
+                Color(0xFFF1F5FB).copy(alpha = 0.86f),
+                Color(0xFFE5EDF9).copy(alpha = 0.92f)
             )
         )
     }
@@ -1345,6 +1454,7 @@ private fun LiquidFrostedBottomBar(
             LiquidNavSlot(
                 icon = if (selectedIndex == 0) Icons.Filled.Home else Icons.Outlined.Home,
                 label = "Home",
+                activeTint = Color(0xFF38BDF8),
                 selected = selectedIndex == 0,
                 isDark = isDark,
                 palette = palette,
@@ -1357,6 +1467,7 @@ private fun LiquidFrostedBottomBar(
             LiquidNavSlot(
                 icon = Icons.Outlined.Search,
                 label = "Search",
+                activeTint = Color(0xFF60A5FA),
                 selected = selectedIndex == 1,
                 isDark = isDark,
                 palette = palette,
@@ -1401,6 +1512,7 @@ private fun LiquidFrostedBottomBar(
             LiquidNavSlot(
                 icon = Icons.Outlined.Tab,
                 label = "Tabs",
+                activeTint = Color(0xFFC084FC),
                 selected = selectedIndex == 3,
                 isDark = isDark,
                 palette = palette,
@@ -1413,6 +1525,7 @@ private fun LiquidFrostedBottomBar(
             LiquidNavSlot(
                 icon = Icons.Outlined.GridView,
                 label = "Apps",
+                activeTint = Color(0xFF818CF8),
                 selected = selectedIndex == 4,
                 isDark = isDark,
                 palette = palette,
@@ -1429,27 +1542,28 @@ private fun LiquidFrostedBottomBar(
 private fun LiquidNavSlot(
     icon: ImageVector,
     label: String,
+    activeTint: Color,
     selected: Boolean,
     isDark: Boolean,
     palette: HomePalette,
     onClick: () -> Unit
 ) {
     val pillShape = RoundedCornerShape(20.dp)
-    val contentTint = if (selected) palette.accentPrimary else palette.textSecondary
+    val contentTint = if (selected) activeTint else palette.textSecondary
 
     val activePillBg = if (selected) {
         if (isDark) {
             Brush.verticalGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0.18f),
-                    palette.accentPrimary.copy(alpha = 0.14f)
+                    activeTint.copy(alpha = 0.16f)
                 )
             )
         } else {
             Brush.verticalGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0.95f),
-                    palette.accentPrimary.copy(alpha = 0.10f)
+                    activeTint.copy(alpha = 0.12f)
                 )
             )
         }
@@ -1525,6 +1639,7 @@ private fun WidgetToggleRow(
 private fun AdaptiveSheetMiniAction(
     icon: ImageVector,
     label: String,
+    iconTint: Color,
     palette: HomePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -1543,7 +1658,7 @@ private fun AdaptiveSheetMiniAction(
             Icon(
                 icon,
                 contentDescription = label,
-                tint = palette.accentPrimary,
+                tint = iconTint,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.height(6.dp))
@@ -1561,6 +1676,7 @@ private fun AdaptiveSheetMiniAction(
 private fun AdaptiveUtilityTile(
     icon: ImageVector,
     label: String,
+    iconTint: Color,
     palette: HomePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -1581,7 +1697,7 @@ private fun AdaptiveUtilityTile(
                 Icon(
                     icon,
                     contentDescription = label,
-                    tint = palette.accentPrimary,
+                    tint = iconTint,
                     modifier = Modifier.size(22.dp)
                 )
             }
