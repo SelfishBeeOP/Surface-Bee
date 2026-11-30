@@ -17,20 +17,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SignalWifiOff
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +78,11 @@ fun BrowserViewScreen(
     val pageProgress by viewModel.pageProgress.collectAsState()
     val webPageState by viewModel.webPageState.collectAsState()
     val isDesktopSite by viewModel.isDesktopSite.collectAsState()
+
+    val reloadTrigger by viewModel.reloadTrigger.collectAsState()
+    val backTrigger by viewModel.backTrigger.collectAsState()
+    val forwardTrigger by viewModel.forwardTrigger.collectAsState()
+
     val isPrivacyShieldActive by viewModel.isPrivacyShieldActive.collectAsState()
     val isBookmarked by viewModel.isBookmarked.collectAsState()
     val tabs by viewModel.tabs.collectAsState()
@@ -112,32 +112,59 @@ fun BrowserViewScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Real WebView replaces the previous mock webpage.
-            // Keep it composed while loading so navigation is not interrupted.
+
             when (webPageState) {
                 WebPageState.NORMAL,
                 WebPageState.LOADING -> {
+
                     RealWebViewContent(
                         url = activeUrl,
-                        isDesktopSite = isDesktopSite
+                        isDesktopSite = isDesktopSite,
+                        reloadTrigger = reloadTrigger,
+                        backTrigger = backTrigger,
+                        forwardTrigger = forwardTrigger,
+
+                        onPageStarted = {
+                            viewModel.onWebPageStarted()
+                        },
+
+                        onProgressChanged = { progress ->
+                            viewModel.onWebProgressChanged(progress)
+                        },
+
+                        onPageFinished = { pageUrl, title ->
+                            viewModel.onWebPageFinished(
+                                pageUrl,
+                                title
+                            )
+                        },
+
+                        onPageError = {
+                            viewModel.onWebPageError()
+                        }
                     )
                 }
 
                 WebPageState.OFFLINE -> {
                     RenderOfflineStateView(
-                        onRetry = { viewModel.reloadPage() }
+                        onRetry = {
+                            viewModel.reloadPage()
+                        }
                     )
                 }
 
                 WebPageState.ERROR -> {
                     RenderErrorStateView(
                         url = activeUrl,
-                        onReload = { viewModel.reloadPage() },
+                        onReload = {
+                            viewModel.reloadPage()
+                        },
                         onGoHome = onGoHome
                     )
                 }
@@ -145,36 +172,58 @@ fun BrowserViewScreen(
                 WebPageState.EMPTY -> {
                     RenderEmptyPageStateView(
                         searchEngineName = searchEngine.name,
-                        onSearch = { viewModel.submitSearch(it) }
+                        onSearch = {
+                            viewModel.submitSearch(it)
+                        }
                     )
                 }
             }
 
-            Column(modifier = Modifier.align(Alignment.TopCenter)) {
+            Column(
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) {
+
                 LiquidGlassTopBar(
                     url = activeUrl,
                     searchEngine = searchEngine,
                     isLoading = isLoading,
                     progress = pageProgress,
                     isBookmarked = isBookmarked,
-                    onQuerySubmit = { viewModel.submitSearch(it) },
-                    onEngineSelected = { viewModel.setSearchEngine(it) },
-                    onReload = { viewModel.reloadPage() },
+
+                    onQuerySubmit = {
+                        viewModel.submitSearch(it)
+                    },
+
+                    onEngineSelected = {
+                        viewModel.setSearchEngine(it)
+                    },
+
+                    onReload = {
+                        viewModel.reloadPage()
+                    },
+
                     onBookmarkToggle = {
                         viewModel.toggleBookmarkActivePage()
                     }
                 )
 
                 if (toolbarConfig.position == ToolbarPosition.TOP) {
+
                     AnimatedVisibility(
                         visible = isToolbarVisible,
-                        enter = slideInVertically(initialOffsetY = { -it }),
-                        exit = slideOutVertically(targetOffsetY = { -it })
+                        enter = slideInVertically(
+                            initialOffsetY = { -it }
+                        ),
+                        exit = slideOutVertically(
+                            targetOffsetY = { -it }
+                        )
                     ) {
+
                         LiquidGlassToolbar(
                             config = toolbarConfig,
                             tabCount = tabCount,
                             isBookmarked = isBookmarked,
+
                             onActionClick = { action ->
                                 handleToolbarAction(
                                     action = action,
@@ -206,16 +255,23 @@ fun BrowserViewScreen(
             }
 
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
+
                 AnimatedVisibility(
                     visible = isToolbarVisible,
-                    enter = slideInVertically(initialOffsetY = { it }),
-                    exit = slideOutVertically(targetOffsetY = { it }),
+                    enter = slideInVertically(
+                        initialOffsetY = { it }
+                    ),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it }
+                    ),
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
+
                     LiquidGlassToolbar(
                         config = toolbarConfig,
                         tabCount = tabCount,
                         isBookmarked = isBookmarked,
+
                         onActionClick = { action ->
                             handleToolbarAction(
                                 action = action,
@@ -249,28 +305,48 @@ fun BrowserViewScreen(
 
     if (showCustomizerSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showCustomizerSheet = false },
+            onDismissRequest = {
+                showCustomizerSheet = false
+            },
             sheetState = rememberModalBottomSheetState(
                 skipPartiallyExpanded = true
             )
         ) {
             ToolbarCustomizationSheet(
                 config = toolbarConfig,
-                onPositionChange = { viewModel.setToolbarPosition(it) },
-                onOpacityChange = { viewModel.setToolbarOpacity(it) },
-                onBlurChange = { viewModel.setToolbarBlur(it) },
-                onTintChange = { viewModel.setToolbarTint(it) },
+                onPositionChange = {
+                    viewModel.setToolbarPosition(it)
+                },
+                onOpacityChange = {
+                    viewModel.setToolbarOpacity(it)
+                },
+                onBlurChange = {
+                    viewModel.setToolbarBlur(it)
+                },
+                onTintChange = {
+                    viewModel.setToolbarTint(it)
+                },
                 onCornerRadiusChange = {
                     viewModel.setToolbarCornerRadius(it)
                 },
-                onSizeChange = { viewModel.setToolbarSize(it) },
+                onSizeChange = {
+                    viewModel.setToolbarSize(it)
+                },
                 onIconSpacingChange = {
                     viewModel.setToolbarIconSpacing(it)
                 },
-                onMoveActionLeft = { viewModel.moveActionLeft(it) },
-                onMoveActionRight = { viewModel.moveActionRight(it) },
-                onAddAction = { viewModel.addActionToToolbar(it) },
-                onRemoveAction = { viewModel.removeActionFromToolbar(it) },
+                onMoveActionLeft = {
+                    viewModel.moveActionLeft(it)
+                },
+                onMoveActionRight = {
+                    viewModel.moveActionRight(it)
+                },
+                onAddAction = {
+                    viewModel.addActionToToolbar(it)
+                },
+                onRemoveAction = {
+                    viewModel.removeActionFromToolbar(it)
+                },
                 onResetDefaults = {
                     viewModel.resetToolbarToDefaults()
                 }
@@ -280,20 +356,25 @@ fun BrowserViewScreen(
 
     if (showTabSwitcherSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showTabSwitcherSheet = false },
+            onDismissRequest = {
+                showTabSwitcherSheet = false
+            },
             sheetState = rememberModalBottomSheetState(
                 skipPartiallyExpanded = true
             )
         ) {
             TabSwitcherSheet(
                 tabs = tabs,
+
                 onSelectTab = { id ->
                     viewModel.openTab(id)
                     showTabSwitcherSheet = false
                 },
+
                 onCloseTab = { id ->
                     viewModel.closeTab(id)
                 },
+
                 onNewTab = {
                     viewModel.addNewTab()
                     showTabSwitcherSheet = false
@@ -304,7 +385,9 @@ fun BrowserViewScreen(
 
     if (showMenuSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showMenuSheet = false },
+            onDismissRequest = {
+                showMenuSheet = false
+            },
             sheetState = rememberModalBottomSheetState(
                 skipPartiallyExpanded = true
             )
@@ -313,30 +396,37 @@ fun BrowserViewScreen(
                 isDesktopSite = isDesktopSite,
                 isPrivacyShieldActive = isPrivacyShieldActive,
                 currentState = webPageState,
+
                 onToggleDesktopSite = {
                     viewModel.toggleDesktopSite()
                 },
+
                 onTogglePrivacyShield = {
                     viewModel.togglePrivacyShield()
                 },
+
                 onSelectState = { state ->
                     viewModel.setPageState(state)
                     showMenuSheet = false
                 },
+
                 onFindInPage = {
                     showMenuSheet = false
                     viewModel.submitSearch("Find in page: Uniswap")
                 },
+
                 onTranslate = {
                     showMenuSheet = false
                     viewModel.submitSearch(
                         "Translating page to English..."
                     )
                 },
+
                 onShowPageInfo = {
                     showMenuSheet = false
                     showPageInfoDialog = true
                 },
+
                 onOpenToolbarCustomizer = {
                     showMenuSheet = false
                     showCustomizerSheet = true
@@ -347,20 +437,27 @@ fun BrowserViewScreen(
 
     if (showShareDialog) {
         AlertDialog(
-            onDismissRequest = { showShareDialog = false },
-            title = { Text("Share Page Link") },
+            onDismissRequest = {
+                showShareDialog = false
+            },
+            title = {
+                Text("Share Page Link")
+            },
             text = {
                 Column {
                     Text(
                         text = activeTitle,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         text = activeUrl,
                         fontSize = 12.sp,
                         color = ElectricBlue
                     )
+
                     Spacer(modifier = Modifier.height(12.dp))
+
                     Text(
                         "Share to X, Telegram, WhatsApp, or Copy Link to Clipboard.",
                         fontSize = 12.sp
@@ -368,12 +465,20 @@ fun BrowserViewScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showShareDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showShareDialog = false
+                    }
+                ) {
                     Text("Copy Link", color = ElectricBlue)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showShareDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showShareDialog = false
+                    }
+                ) {
                     Text("Cancel")
                 }
             }
@@ -382,8 +487,12 @@ fun BrowserViewScreen(
 
     if (showWalletDialog) {
         AlertDialog(
-            onDismissRequest = { showWalletDialog = false },
-            title = { Text("BeeBrowser Web3 Wallet") },
+            onDismissRequest = {
+                showWalletDialog = false
+            },
+            title = {
+                Text("BeeBrowser Web3 Wallet")
+            },
             text = {
                 Column {
                     Text(
@@ -391,11 +500,14 @@ fun BrowserViewScreen(
                         fontWeight = FontWeight.Bold,
                         color = ElectricBlue
                     )
+
                     Spacer(modifier = Modifier.height(6.dp))
+
                     Text(
                         "Connected to Ethereum Mainnet (Chain ID 1)",
                         fontSize = 12.sp
                     )
+
                     Text(
                         "Provider status: Active injection",
                         fontSize = 12.sp,
@@ -404,7 +516,11 @@ fun BrowserViewScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showWalletDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showWalletDialog = false
+                    }
+                ) {
                     Text("Close", color = ElectricBlue)
                 }
             }
@@ -413,8 +529,12 @@ fun BrowserViewScreen(
 
     if (showExtensionsDialog) {
         AlertDialog(
-            onDismissRequest = { showExtensionsDialog = false },
-            title = { Text("BeeBrowser Extensions") },
+            onDismissRequest = {
+                showExtensionsDialog = false
+            },
+            title = {
+                Text("BeeBrowser Extensions")
+            },
             text = {
                 Column {
                     Text(
@@ -432,7 +552,11 @@ fun BrowserViewScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showExtensionsDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showExtensionsDialog = false
+                    }
+                ) {
                     Text("Done", color = ElectricBlue)
                 }
             }
@@ -441,27 +565,48 @@ fun BrowserViewScreen(
 
     if (showPageInfoDialog) {
         AlertDialog(
-            onDismissRequest = { showPageInfoDialog = false },
-            title = { Text("Page Security Info") },
+            onDismissRequest = {
+                showPageInfoDialog = false
+            },
+            title = {
+                Text("Page Security Info")
+            },
             text = {
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Icon(
                             Icons.Default.Lock,
                             contentDescription = null,
                             tint = SecureLockGreen
                         )
+
                         Spacer(modifier = Modifier.width(8.dp))
+
                         Text(
                             "Connection is Secure",
                             fontWeight = FontWeight.Bold
                         )
                     }
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Issuer: BeeShield Global Authority", fontSize = 12.sp)
-                    Text("Protocol: TLS 1.3, AES_256_GCM", fontSize = 12.sp)
-                    Text("Cookies: 3 First-Party, 0 Third-Party", fontSize = 12.sp)
+
+                    Text(
+                        "Issuer: BeeShield Global Authority",
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "Protocol: TLS 1.3, AES_256_GCM",
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "Cookies: 3 First-Party, 0 Third-Party",
+                        fontSize = 12.sp
+                    )
+
                     Spacer(modifier = Modifier.height(8.dp))
+
                     Text(
                         "BeeShield has blocked 14 trackers on this site.",
                         fontSize = 11.sp,
@@ -470,7 +615,11 @@ fun BrowserViewScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showPageInfoDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showPageInfoDialog = false
+                    }
+                ) {
                     Text("Close", color = ElectricBlue)
                 }
             }
@@ -490,41 +639,45 @@ private fun handleToolbarAction(
     onOpenExtensions: () -> Unit
 ) {
     when (action) {
-        ToolbarActionEnum.BACK -> viewModel.reloadPage()
-        ToolbarActionEnum.FORWARD -> viewModel.reloadPage()
-        ToolbarActionEnum.RELOAD -> viewModel.reloadPage()
-        ToolbarActionEnum.HOME -> onGoHome()
-        ToolbarActionEnum.NEW_TAB -> viewModel.addNewTab()
-        ToolbarActionEnum.TABS -> onOpenTabs()
+
+        ToolbarActionEnum.BACK ->
+            viewModel.goBack()
+
+        ToolbarActionEnum.FORWARD ->
+            viewModel.goForward()
+
+        ToolbarActionEnum.RELOAD ->
+            viewModel.reloadPage()
+
+        ToolbarActionEnum.HOME ->
+            onGoHome()
+
+        ToolbarActionEnum.NEW_TAB ->
+            viewModel.addNewTab()
+
+        ToolbarActionEnum.TABS ->
+            onOpenTabs()
+
         ToolbarActionEnum.BOOKMARK ->
             viewModel.toggleBookmarkActivePage()
+
         ToolbarActionEnum.DOWNLOADS ->
             viewModel.showToast("Opening Downloads Manager...")
-        ToolbarActionEnum.SHARE -> onOpenShare()
-        ToolbarActionEnum.EXTENSIONS -> onOpenExtensions()
-        ToolbarActionEnum.WALLET -> onOpenWallet()
-        ToolbarActionEnum.SETTINGS -> onOpenSettings()
-        ToolbarActionEnum.MENU -> onOpenMenu()
-    }
-}
 
-@Composable
-private fun MetricItem(
-    label: String,
-    value: String
-) {
-    Column {
-        Text(
-            label,
-            fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = ElectricBlue
-        )
+        ToolbarActionEnum.SHARE ->
+            onOpenShare()
+
+        ToolbarActionEnum.EXTENSIONS ->
+            onOpenExtensions()
+
+        ToolbarActionEnum.WALLET ->
+            onOpenWallet()
+
+        ToolbarActionEnum.SETTINGS ->
+            onOpenSettings()
+
+        ToolbarActionEnum.MENU ->
+            onOpenMenu()
     }
 }
 
@@ -587,8 +740,13 @@ private fun RenderOfflineStateView(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(ElectricBlue)
-                        .clickable { onRetry() }
-                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                        .clickable {
+                            onRetry()
+                        }
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = 12.dp
+                        )
                 ) {
                     Text(
                         "Retry Connection",
@@ -656,8 +814,13 @@ private fun RenderErrorStateView(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(ElectricBlue)
-                            .clickable { onReload() }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .clickable {
+                                onReload()
+                            }
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 10.dp
+                            )
                     ) {
                         Text(
                             "Reload",
@@ -673,8 +836,13 @@ private fun RenderErrorStateView(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surface)
-                            .clickable { onGoHome() }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .clickable {
+                                onGoHome()
+                            }
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 10.dp
+                            )
                     ) {
                         Text(
                             "Return Home",
@@ -732,7 +900,10 @@ private fun RenderEmptyPageStateView(
                         .clickable {
                             onSearch("https://github.com/trending")
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        )
                 ) {
                     Text("GitHub Trending", fontSize = 12.sp)
                 }
@@ -744,7 +915,10 @@ private fun RenderEmptyPageStateView(
                         .clickable {
                             onSearch("https://app.uniswap.org")
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        )
                 ) {
                     Text("Uniswap V3", fontSize = 12.sp)
                 }
@@ -756,7 +930,10 @@ private fun RenderEmptyPageStateView(
                         .clickable {
                             onSearch("https://news.ycombinator.com")
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        )
                 ) {
                     Text("Hacker News", fontSize = 12.sp)
                 }
