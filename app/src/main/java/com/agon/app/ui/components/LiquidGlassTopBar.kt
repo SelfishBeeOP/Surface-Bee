@@ -1,6 +1,9 @@
 // package com.agon.app.ui.components
 package com.agon.app.ui.components
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,6 +51,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +64,20 @@ import androidx.compose.ui.unit.sp
 import com.agon.app.data.MockData
 import com.agon.app.data.SearchEngine
 import com.agon.app.ui.theme.SecureLockGreen
+
+private fun Modifier.glassLayerBlur(radiusPx: Float = 22f): Modifier {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        this.graphicsLayer {
+            renderEffect = RenderEffect.createBlurEffect(
+                radiusPx,
+                radiusPx,
+                Shader.TileMode.CLAMP
+            ).asComposeRenderEffect()
+        }
+    } else {
+        this
+    }
+}
 
 @Composable
 fun LiquidGlassTopBar(
@@ -82,30 +101,30 @@ fun LiquidGlassTopBar(
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
 
     val glassPillColor = if (isDark) {
-        Color(0xFF0A1D18).copy(alpha = 0.44f)
+        Color(0xFF0A1D18).copy(alpha = 0.52f)
     } else {
-        Color(0xFFF8FAFC).copy(alpha = 0.52f)
+        Color(0xFFF8FAFC).copy(alpha = 0.62f)
     }
 
     val glassButtonColor = if (isDark) {
-        Color(0xFF0D241E).copy(alpha = 0.48f)
+        Color(0xFF0D241E).copy(alpha = 0.56f)
     } else {
-        Color.White.copy(alpha = 0.58f)
+        Color.White.copy(alpha = 0.66f)
     }
 
     val glassHighlightBorder = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.26f),
-                Color(0xFF34D399).copy(alpha = 0.12f),
-                Color.White.copy(alpha = 0.05f)
+                Color.White.copy(alpha = 0.30f),
+                Color(0xFF34D399).copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.06f)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.85f),
-                Color(0xFF0F172A).copy(alpha = 0.08f)
+                Color.White.copy(alpha = 0.90f),
+                Color(0xFF0F172A).copy(alpha = 0.10f)
             )
         )
     }
@@ -134,14 +153,21 @@ fun LiquidGlassTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Left floating glass circle: Search Engine Switcher
-            Box {
+            // Left floating glass circle
+            Box(modifier = Modifier.size(46.dp)) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(CircleShape)
+                        .glassLayerBlur(20f)
+                        .background(glassButtonColor)
+                )
                 Surface(
                     modifier = Modifier
-                        .size(46.dp)
+                        .matchParentSize()
                         .clickable { engineMenuExpanded = true },
                     shape = CircleShape,
-                    color = glassButtonColor,
+                    color = Color.Transparent,
                     shadowElevation = 0.dp,
                     border = BorderStroke(1.dp, glassHighlightBorder)
                 ) {
@@ -188,136 +214,156 @@ fun LiquidGlassTopBar(
             }
 
             // Center Liquid Glass Address Pill
-            Surface(
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(46.dp),
-                shape = CircleShape,
-                color = glassPillColor,
-                shadowElevation = 0.dp,
-                border = BorderStroke(1.dp, glassHighlightBorder)
+                    .height(46.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp)
+                        .matchParentSize()
+                        .clip(CircleShape)
+                        .glassLayerBlur(22f)
+                        .background(glassPillColor)
+                )
+                Surface(
+                    modifier = Modifier.matchParentSize(),
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(1.dp, glassHighlightBorder)
                 ) {
-                    if (textInput.startsWith("https://")) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = "SSL Secure",
-                            tint = SecureLockGreen,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                    }
-
-                    Box(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { focusState -> isFocused = focusState.isFocused },
-                        contentAlignment = Alignment.CenterStart
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp)
                     ) {
-                        if (textInput.isEmpty()) {
-                            Text(
-                                text = "Search or enter address...",
-                                fontSize = 12.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = textColor.copy(alpha = 0.55f)
-                            )
-                        }
-
-                        BasicTextField(
-                            value = textInput,
-                            onValueChange = { updated -> textInput = updated },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                color = textColor,
-                                fontSize = 12.5.sp
-                            ),
-                            cursorBrush = SolidColor(accentColor),
-                            keyboardOptions = KeyboardOptions(
-                                imeAction = ImeAction.Search,
-                                keyboardType = KeyboardType.Uri
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    focusManager.clearFocus()
-                                    onQuerySubmit(textInput)
-                                }
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    if (isFocused && textInput.isNotEmpty()) {
-                        IconButton(
-                            onClick = { textInput = "" },
-                            modifier = Modifier.size(26.dp)
-                        ) {
+                        if (textInput.startsWith("https://")) {
                             Icon(
-                                imageVector = Icons.Rounded.Clear,
-                                contentDescription = "Clear",
-                                tint = textColor.copy(alpha = 0.75f),
-                                modifier = Modifier.size(14.dp)
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = "SSL Secure",
+                                tint = SecureLockGreen,
+                                modifier = Modifier.size(12.dp)
                             )
+                            Spacer(modifier = Modifier.width(5.dp))
                         }
-
-                        Spacer(modifier = Modifier.width(4.dp))
 
                         Box(
                             modifier = Modifier
-                                .size(26.dp)
-                                .clip(CircleShape)
-                                .background(accentColor)
-                                .clickable {
-                                    focusManager.clearFocus()
-                                    onQuerySubmit(textInput)
-                                },
-                            contentAlignment = Alignment.Center
+                                .weight(1f)
+                                .onFocusChanged { focusState -> isFocused = focusState.isFocused },
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Go",
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
+                            if (textInput.isEmpty()) {
+                                Text(
+                                    text = "Search or enter address...",
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = textColor.copy(alpha = 0.55f)
+                                )
+                            }
+
+                            BasicTextField(
+                                value = textInput,
+                                onValueChange = { updated -> textInput = updated },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = textColor,
+                                    fontSize = 12.5.sp
+                                ),
+                                cursorBrush = SolidColor(accentColor),
+                                keyboardOptions = KeyboardOptions(
+                                    imeAction = ImeAction.Search,
+                                    keyboardType = KeyboardType.Uri
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        focusManager.clearFocus()
+                                        onQuerySubmit(textInput)
+                                    }
+                                ),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                    } else {
-                        IconButton(
-                            onClick = onBookmarkToggle,
-                            modifier = Modifier.size(26.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder,
-                                contentDescription = "Bookmark",
-                                tint = if (isBookmarked) accentColor else textColor.copy(alpha = 0.8f),
-                                modifier = Modifier.size(16.dp)
-                            )
+
+                        if (isFocused && textInput.isNotEmpty()) {
+                            IconButton(
+                                onClick = { textInput = "" },
+                                modifier = Modifier.size(26.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Clear,
+                                    contentDescription = "Clear",
+                                    tint = textColor.copy(alpha = 0.75f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(4.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(accentColor)
+                                    .clickable {
+                                        focusManager.clearFocus()
+                                        onQuerySubmit(textInput)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Go",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onBookmarkToggle,
+                                modifier = Modifier.size(26.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = "Bookmark",
+                                    tint = if (isBookmarked) accentColor else textColor.copy(alpha = 0.8f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // Right floating glass circle: Reload / Action
-            Surface(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clickable { onReload() },
-                shape = CircleShape,
-                color = glassButtonColor,
-                shadowElevation = 0.dp,
-                border = BorderStroke(1.dp, glassHighlightBorder)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Reload",
-                        tint = textColor.copy(alpha = 0.85f),
-                        modifier = Modifier.size(18.dp)
-                    )
+            // Right floating glass circle
+            Box(modifier = Modifier.size(46.dp)) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(CircleShape)
+                        .glassLayerBlur(20f)
+                        .background(glassButtonColor)
+                )
+                Surface(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable { onReload() },
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(1.dp, glassHighlightBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Reload",
+                            tint = textColor.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
