@@ -15,15 +15,12 @@ import com.agon.app.data.ToolbarGlassConfig
 import com.agon.app.data.ToolbarPosition
 import com.agon.app.data.ToolbarSize
 import com.agon.app.data.WebPageState
+import com.agon.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.net.URLEncoder
-
-enum class ThemeMode {
-    SYSTEM, LIGHT, DARK
-}
 
 class BrowserViewModel : ViewModel() {
 
