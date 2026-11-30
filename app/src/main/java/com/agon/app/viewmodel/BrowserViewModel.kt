@@ -10,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.agon.app.data.BookmarkItem
+import com.agon.app.data.BrowserDataSerializer
 import com.agon.app.data.DAppItem
 import com.agon.app.data.GlassTint
 import com.agon.app.data.MockData
@@ -24,6 +25,9 @@ import com.agon.app.data.ToolbarPosition
 import com.agon.app.data.ToolbarSize
 import com.agon.app.data.WebPageState
 import com.agon.app.ui.theme.ThemeMode
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +48,13 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val TOOLBAR_SIZE_KEY = stringPreferencesKey("toolbar_size")
     private val TOOLBAR_SPACING_KEY = intPreferencesKey("toolbar_spacing")
     private val TOOLBAR_ACTIONS_KEY = stringPreferencesKey("toolbar_actions")
+
+    private val SPEED_DIALS_KEY = stringPreferencesKey("saved_speed_dials")
+    private val BOOKMARKS_KEY = stringPreferencesKey("saved_bookmarks")
+    private val HISTORY_KEY = stringPreferencesKey("browsing_history")
+    private val TABS_KEY = stringPreferencesKey("open_tabs")
+    private val SEARCH_ENGINE_KEY = stringPreferencesKey("selected_search_engine")
+    private val SECTION_VISIBILITY_KEY = stringPreferencesKey("section_visibility")
 
     private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
@@ -123,10 +134,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
                 val modeStr = prefs[THEME_KEY] ?: ThemeMode.SYSTEM.name
 
-                try {
-                    _themeMode.value = ThemeMode.valueOf(modeStr)
+                _themeMode.value = try {
+                    ThemeMode.valueOf(modeStr)
                 } catch (e: Exception) {
-                    _themeMode.value = ThemeMode.SYSTEM
+                    ThemeMode.SYSTEM
                 }
 
                 val pos = try {
@@ -153,7 +164,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 }
 
                 val spacing = prefs[TOOLBAR_SPACING_KEY] ?: 8
-
                 val actionsStr = prefs[TOOLBAR_ACTIONS_KEY]
 
                 val actions = if (!actionsStr.isNullOrEmpty()) {
@@ -182,6 +192,81 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                         ToolbarGlassConfig().activeActions
                     }
                 )
+
+                prefs[SPEED_DIALS_KEY]?.let {
+                    _speedDials.value = BrowserDataSerializer.decodeSpeedDials(it)
+                }
+
+                prefs[BOOKMARKS_KEY]?.let {
+                    _bookmarks.value = BrowserDataSerializer.decodeBookmarks(it)
+                }
+
+                prefs[HISTORY_KEY]?.let {
+                    _recents.value = BrowserDataSerializer.decodeHistory(it)
+                }
+
+                prefs[SEARCH_ENGINE_KEY]?.let {
+                    BrowserDataSerializer.decodeSearchEngine(it)?.let { engine ->
+                        _searchEngine.value = engine
+                    }
+                }
+
+                prefs[SECTION_VISIBILITY_KEY]?.let {
+                    _sectionVisibility.value =
+                        BrowserDataSerializer.decodeSectionVisibility(it)
+                }
+
+                prefs[TABS_KEY]?.let {
+                    val restored = BrowserDataSerializer.decodeTabs(it)
+
+                    if (restored.isNotEmpty()) {
+                        val active = restored.firstOrNull { tab -> tab.isActive }
+                            ?: restored.first()
+
+                        _tabs.value = restored.map { tab ->
+                            tab.copy(isActive = tab.id == active.id)
+                        }
+
+                        _tabCount.value = restored.size
+                        _activeTabUrl.value = active.url
+                        _activeTabTitle.value = active.title
+                        _searchQuery.value = active.url
+
+                        _webPageState.value = if (active.url.isBlank()) {
+                            WebPageState.EMPTY
+                        } else {
+                            WebPageState.NORMAL
+                        }
+
+                        checkIfBookmarked(active.url)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun persistBrowserData() {
+        viewModelScope.launch {
+            getApplication<Application>().dataStore.edit { prefs ->
+                prefs[SPEED_DIALS_KEY] =
+                    BrowserDataSerializer.encodeSpeedDials(_speedDials.value)
+
+                prefs[BOOKMARKS_KEY] =
+                    BrowserDataSerializer.encodeBookmarks(_bookmarks.value)
+
+                prefs[HISTORY_KEY] =
+                    BrowserDataSerializer.encodeHistory(_recents.value)
+
+                prefs[TABS_KEY] =
+                    BrowserDataSerializer.encodeTabs(_tabs.value)
+
+                prefs[SEARCH_ENGINE_KEY] =
+                    BrowserDataSerializer.encodeSearchEngine(_searchEngine.value)
+
+                prefs[SECTION_VISIBILITY_KEY] =
+                    BrowserDataSerializer.encodeSectionVisibility(
+                        _sectionVisibility.value
+                    )
             }
         }
     }
@@ -292,6 +377,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun setSearchEngine(engine: SearchEngine) {
         _searchEngine.value = engine
+        persistBrowserData()
         showToast("Search engine set to ${engine.name}")
     }
 
@@ -314,7 +400,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
         _activeTabUrl.value = finalUrl
         _searchQuery.value = finalUrl
-
         _activeTabTitle.value = query.take(24)
         checkIfBookmarked(finalUrl)
 
@@ -323,7 +408,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _pageProgress.value = 0f
     }
 
-    // Kept for demo states only. Real website loading is handled by WebView.
     fun simulatePageLoad() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -365,6 +449,30 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
         checkIfBookmarked(url)
 
+        if (
+            (url.startsWith("http://") || url.startsWith("https://")) &&
+            _recents.value.firstOrNull()?.url != url
+        ) {
+            val entry = RecentVisitedItem(
+                id = System.currentTimeMillis().toString(),
+                title = title?.takeIf { it.isNotBlank() } ?: url,
+                url = url,
+                timestamp = SimpleDateFormat(
+                    "HH:mm",
+                    Locale.getDefault()
+                ).format(Date()),
+                faviconText = url
+                    .removePrefix("https://")
+                    .removePrefix("http://")
+                    .firstOrNull()
+                    ?.uppercase() ?: "W"
+            )
+
+            _recents.update {
+                listOf(entry) + it.take(99)
+            }
+        }
+
         _tabs.update { list ->
             list.map { tab ->
                 if (tab.isActive) {
@@ -377,6 +485,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
         }
+
+        persistBrowserData()
     }
 
     fun onWebPageError() {
@@ -457,6 +567,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             }
 
             _isBookmarked.value = false
+            persistBrowserData()
             showToast("Removed from Bookmarks")
         } else {
             val newItem = BookmarkItem(
@@ -473,6 +584,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
             _bookmarks.update { listOf(newItem) + it }
             _isBookmarked.value = true
+            persistBrowserData()
             showToast("Bookmarked successfully!")
         }
     }
@@ -494,8 +606,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             _activeTabTitle.value = it.title
 
             checkIfBookmarked(it.url)
-            _webPageState.value = WebPageState.NORMAL
+            _webPageState.value = if (it.url.isBlank()) {
+                WebPageState.EMPTY
+            } else {
+                WebPageState.NORMAL
+            }
         }
+
+        persistBrowserData()
     }
 
     fun closeTab(tabId: String) {
@@ -509,8 +627,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _tabCount.value = newTabs.size
 
         if (!newTabs.any { it.isActive }) {
-            val first = newTabs.first().copy(isActive = true)
+            val first = newTabs.first()
             openTab(first.id)
+        } else {
+            persistBrowserData()
         }
     }
 
@@ -536,6 +656,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _searchQuery.value = ""
         _webPageState.value = WebPageState.EMPTY
 
+        persistBrowserData()
         showToast("New tab opened (#${_tabCount.value})")
     }
 
@@ -552,6 +673,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         )
 
         _speedDials.update { listOf(newItem) + it }
+        persistBrowserData()
         showToast("Added $title to Speed Dial")
     }
 
@@ -560,6 +682,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             list.filterNot { it.id == id }
         }
 
+        persistBrowserData()
         showToast("Shortcut removed")
     }
 
@@ -573,6 +696,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         )
 
         _bookmarks.update { listOf(newItem) + it }
+        persistBrowserData()
         showToast("Bookmarked: $title")
     }
 
@@ -581,6 +705,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             list.filterNot { it.id == id }
         }
 
+        persistBrowserData()
         showToast("Bookmark deleted")
     }
 
@@ -596,6 +721,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 else -> current
             }
         }
+
+        persistBrowserData()
+    }
+
+    fun clearHistory() {
+        _recents.value = emptyList()
+        persistBrowserData()
+        showToast("Browsing history cleared")
     }
 
     fun clearToast() {
