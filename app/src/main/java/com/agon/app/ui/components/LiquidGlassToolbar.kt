@@ -1,6 +1,5 @@
 package com.agon.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,73 +51,55 @@ fun LiquidGlassToolbar(
 ) {
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
 
-    val baseAlpha = config.opacity.coerceIn(0.35f, 0.95f)
+    val baseAlpha = config.opacity.coerceIn(0.25f, 0.85f)
     val tintColor = config.glassTint.color
 
-    // Dark mode: deep emerald-tinted glass; Light mode: crisp frosted crystal glass
+    // Borderless translucent dark emerald glass in dark mode; soft frosted glass in light mode
     val baseSurfaceColor = if (isDark) {
-        Color(0xFF0A1D18).copy(alpha = (baseAlpha * 0.88f).coerceAtMost(0.92f))
+        Color(0xFF071A15).copy(alpha = (baseAlpha * 0.56f).coerceIn(0.32f, 0.68f))
     } else {
-        Color(0xFFF6FAF8).copy(alpha = (baseAlpha * 0.90f).coerceAtMost(0.94f))
+        Color(0xFFF6FAF8).copy(alpha = (baseAlpha * 0.72f).coerceIn(0.45f, 0.82f))
     }
 
     val liquidWashBrush = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.08f else 0.42f),
-            tintColor.copy(alpha = if (isDark) 0.16f else 0.10f),
-            if (isDark) Color(0xFF06120F).copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.04f)
+            Color.White.copy(alpha = if (isDark) 0.05f else 0.30f),
+            tintColor.copy(alpha = if (isDark) 0.12f else 0.08f),
+            Color.Transparent
         )
     )
 
-    val rimBorderBrush = Brush.verticalGradient(
-        colors = if (isDark) {
-            listOf(
-                Color.White.copy(alpha = 0.30f),
-                tintColor.copy(alpha = 0.28f),
-                Color.White.copy(alpha = 0.06f)
-            )
-        } else {
-            listOf(
-                Color.White.copy(alpha = 0.96f),
-                tintColor.copy(alpha = 0.24f),
-                Color(0xFF0F172A).copy(alpha = 0.10f)
-            )
-        }
-    )
-
     val tileBgColor = if (isDark) {
-        Color(0xFF13332A).copy(alpha = 0.62f)
+        Color(0xFF102B24).copy(alpha = 0.38f)
     } else {
-        Color.White.copy(alpha = 0.72f)
+        Color.White.copy(alpha = 0.45f)
     }
 
-    // Chunky, generous iOS 27-style floating bar dimensions while honoring user customization
-    val extraVertical = (config.toolbarSize.barPaddingVertical + 6).dp
-    val effectiveIconSize = (config.toolbarSize.iconSize + 2).dp
-    val effectiveRadius = config.cornerRadius.coerceAtLeast(28).dp
-    val effectiveElevation = (12f + (config.blurIntensity * 6f)).coerceAtMost(24f).dp
+    // Slim, clean floating bar dimensions without heavy border or thick shadow
+    val effectiveVerticalPadding = config.toolbarSize.barPaddingVertical.coerceAtLeast(4).dp
+    val effectiveIconSize = config.toolbarSize.iconSize.coerceAtLeast(18).dp
+    val effectiveRadius = config.cornerRadius.coerceIn(18, 36).dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp),
+                .heightIn(min = 50.dp),
             shape = RoundedCornerShape(effectiveRadius),
             color = baseSurfaceColor,
-            shadowElevation = effectiveElevation,
-            border = BorderStroke(1.2.dp, rimBorderBrush)
+            shadowElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(liquidWashBrush)
                     .padding(
-                        horizontal = config.iconSpacing.coerceAtLeast(8).dp,
-                        vertical = extraVertical
+                        horizontal = config.iconSpacing.coerceAtLeast(6).dp,
+                        vertical = effectiveVerticalPadding
                     ),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
@@ -151,8 +132,8 @@ private fun ToolbarActionItem(
     isDark: Boolean,
     onClick: () -> Unit
 ) {
-    val tileShape = RoundedCornerShape(16.dp)
-    val tileSize = (iconSize + 22.dp).coerceAtLeast(44.dp)
+    val tileShape = RoundedCornerShape(12.dp)
+    val tileSize = (iconSize + 14.dp).coerceAtLeast(36.dp)
 
     if (action == ToolbarActionEnum.TABS) {
         Box(
@@ -165,15 +146,15 @@ private fun ToolbarActionItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(tintColor.copy(alpha = if (isDark) 0.24f else 0.16f)),
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(tintColor.copy(alpha = if (isDark) 0.22f else 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = tabCount.coerceAtLeast(1).toString(),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
                     color = if (isDark) tintColor else MaterialTheme.colorScheme.onSurface
                 )
             }
