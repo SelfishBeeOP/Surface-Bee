@@ -1,3 +1,4 @@
+// package com.agon.app.ui.components
 package com.agon.app.ui.components
 
 import androidx.compose.foundation.background
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -54,31 +56,25 @@ fun LiquidGlassToolbar(
     val baseAlpha = config.opacity.coerceIn(0.25f, 0.85f)
     val tintColor = config.glassTint.color
 
-    // Borderless translucent dark emerald glass in dark mode; soft frosted glass in light mode
+    // Unified translucent glass pill: dark emerald glass in dark mode, frosted glass in light mode
     val baseSurfaceColor = if (isDark) {
-        Color(0xFF071A15).copy(alpha = (baseAlpha * 0.56f).coerceIn(0.32f, 0.68f))
+        Color(0xFF071A15).copy(alpha = (baseAlpha * 0.58f).coerceIn(0.35f, 0.72f))
     } else {
         Color(0xFFF6FAF8).copy(alpha = (baseAlpha * 0.72f).coerceIn(0.45f, 0.82f))
     }
 
     val liquidWashBrush = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.05f else 0.30f),
-            tintColor.copy(alpha = if (isDark) 0.12f else 0.08f),
+            Color.White.copy(alpha = if (isDark) 0.06f else 0.30f),
+            tintColor.copy(alpha = if (isDark) 0.10f else 0.07f),
             Color.Transparent
         )
     )
 
-    val tileBgColor = if (isDark) {
-        Color(0xFF102B24).copy(alpha = 0.38f)
-    } else {
-        Color.White.copy(alpha = 0.45f)
-    }
-
-    // Slim, clean floating bar dimensions without heavy border or thick shadow
-    val effectiveVerticalPadding = config.toolbarSize.barPaddingVertical.coerceAtLeast(4).dp
+    val effectiveVerticalPadding = config.toolbarSize.barPaddingVertical.coerceAtLeast(6).dp
     val effectiveIconSize = config.toolbarSize.iconSize.coerceAtLeast(18).dp
-    val effectiveRadius = config.cornerRadius.coerceIn(18, 36).dp
+    val effectiveRadius = config.cornerRadius.coerceIn(22, 36).dp
+    val effectiveSpacing = config.iconSpacing.coerceAtLeast(4).dp
 
     Box(
         modifier = modifier
@@ -98,7 +94,7 @@ fun LiquidGlassToolbar(
                     .fillMaxWidth()
                     .background(liquidWashBrush)
                     .padding(
-                        horizontal = config.iconSpacing.coerceAtLeast(6).dp,
+                        horizontal = effectiveSpacing,
                         vertical = effectiveVerticalPadding
                     ),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -111,7 +107,6 @@ fun LiquidGlassToolbar(
                         tabCount = tabCount,
                         isBookmarked = isBookmarked,
                         tintColor = tintColor,
-                        tileBgColor = tileBgColor,
                         isDark = isDark,
                         onClick = { onActionClick(action) }
                     )
@@ -128,68 +123,48 @@ private fun ToolbarActionItem(
     tabCount: Int,
     isBookmarked: Boolean,
     tintColor: Color,
-    tileBgColor: Color,
     isDark: Boolean,
     onClick: () -> Unit
 ) {
-    val tileShape = RoundedCornerShape(12.dp)
-    val tileSize = (iconSize + 14.dp).coerceAtLeast(36.dp)
+    val touchTargetSize = (iconSize + 16.dp).coerceAtLeast(38.dp)
 
-    if (action == ToolbarActionEnum.TABS) {
-        Box(
-            modifier = Modifier
-                .size(tileSize)
-                .clip(tileShape)
-                .background(tileBgColor)
-                .clickable { onClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(tintColor.copy(alpha = if (isDark) 0.22f else 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = tabCount.coerceAtLeast(1).toString(),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) tintColor else MaterialTheme.colorScheme.onSurface
-                )
+    Box(
+        modifier = Modifier
+            .size(touchTargetSize)
+            .clip(CircleShape)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        if (action == ToolbarActionEnum.TABS) {
+            Text(
+                text = tabCount.coerceAtLeast(1).toString(),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isDark) tintColor else MaterialTheme.colorScheme.onSurface
+            )
+        } else {
+            val icon = when (action) {
+                ToolbarActionEnum.BACK -> Icons.AutoMirrored.Rounded.ArrowBack
+                ToolbarActionEnum.FORWARD -> Icons.AutoMirrored.Rounded.ArrowForward
+                ToolbarActionEnum.RELOAD -> Icons.Rounded.Refresh
+                ToolbarActionEnum.HOME -> Icons.Rounded.Home
+                ToolbarActionEnum.NEW_TAB -> Icons.Rounded.Add
+                ToolbarActionEnum.BOOKMARK -> if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder
+                ToolbarActionEnum.DOWNLOADS -> Icons.Rounded.Download
+                ToolbarActionEnum.SHARE -> Icons.Rounded.Share
+                ToolbarActionEnum.EXTENSIONS -> Icons.Rounded.Extension
+                ToolbarActionEnum.WALLET -> Icons.Rounded.AccountBalanceWallet
+                ToolbarActionEnum.SETTINGS -> Icons.Rounded.Tune
+                ToolbarActionEnum.MENU -> Icons.Rounded.MoreHoriz
+                else -> Icons.Rounded.Home
             }
-        }
-    } else {
-        val icon = when (action) {
-            ToolbarActionEnum.BACK -> Icons.AutoMirrored.Rounded.ArrowBack
-            ToolbarActionEnum.FORWARD -> Icons.AutoMirrored.Rounded.ArrowForward
-            ToolbarActionEnum.RELOAD -> Icons.Rounded.Refresh
-            ToolbarActionEnum.HOME -> Icons.Rounded.Home
-            ToolbarActionEnum.NEW_TAB -> Icons.Rounded.Add
-            ToolbarActionEnum.BOOKMARK -> if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder
-            ToolbarActionEnum.DOWNLOADS -> Icons.Rounded.Download
-            ToolbarActionEnum.SHARE -> Icons.Rounded.Share
-            ToolbarActionEnum.EXTENSIONS -> Icons.Rounded.Extension
-            ToolbarActionEnum.WALLET -> Icons.Rounded.AccountBalanceWallet
-            ToolbarActionEnum.SETTINGS -> Icons.Rounded.Tune
-            ToolbarActionEnum.MENU -> Icons.Rounded.MoreHoriz
-            else -> Icons.Rounded.Home
-        }
 
-        val iconTint = when {
-            action == ToolbarActionEnum.BOOKMARK && isBookmarked -> tintColor
-            action == ToolbarActionEnum.HOME -> tintColor
-            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
-        }
+            val iconTint = when {
+                action == ToolbarActionEnum.BOOKMARK && isBookmarked -> tintColor
+                action == ToolbarActionEnum.HOME -> tintColor
+                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
+            }
 
-        Box(
-            modifier = Modifier
-                .size(tileSize)
-                .clip(tileShape)
-                .background(tileBgColor)
-                .clickable { onClick() },
-            contentAlignment = Alignment.Center
-        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = action.displayName,
