@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -142,43 +144,55 @@ fun BrowserViewScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
 
-        // Full-bleed underlying web content so pages scroll underneath floating glass bars.
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .clipToBounds()
                 .padding(
                     start = innerPadding.calculateLeftPadding(LayoutDirection.Ltr),
                     end = innerPadding.calculateRightPadding(LayoutDirection.Ltr)
                 )
         ) {
+            // স্ট্যাটাস বারের ঠিক নিচ থেকে কন্টেন্ট শুরু হবে যাতে স্ট্যাটাস বারের ভেতরে কিছু ঢুকে না যায়
             Box(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .clipToBounds()
             ) {
                 when (webPageState) {
                     WebPageState.NORMAL,
                     WebPageState.LOADING -> {
-                        RealWebViewContent(
-                            url = activeUrl,
-                            isDesktopSite = isDesktopSite,
-                            reloadTrigger = reloadTrigger,
-                            backTrigger = backTrigger,
-                            forwardTrigger = forwardTrigger,
-                            onPageStarted = {
-                                viewModel.onWebPageStarted()
-                            },
-                            onProgressChanged = { progress ->
-                                viewModel.onWebProgressChanged(progress)
-                            },
-                            onPageFinished = { pageUrl, title ->
-                                viewModel.onWebPageFinished(
-                                    pageUrl,
-                                    title
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topBarHeightApprox +
+                                    if (toolbarConfig.position == ToolbarPosition.TOP && isToolbarVisible) toolbarHeightApprox else 0.dp
                                 )
-                            },
-                            onPageError = {
-                                viewModel.onWebPageError()
-                            }
-                        )
+                        ) {
+                            RealWebViewContent(
+                                url = activeUrl,
+                                isDesktopSite = isDesktopSite,
+                                reloadTrigger = reloadTrigger,
+                                backTrigger = backTrigger,
+                                forwardTrigger = forwardTrigger,
+                                onPageStarted = {
+                                    viewModel.onWebPageStarted()
+                                },
+                                onProgressChanged = { progress ->
+                                    viewModel.onWebProgressChanged(progress)
+                                },
+                                onPageFinished = { pageUrl, title ->
+                                    viewModel.onWebPageFinished(
+                                        pageUrl,
+                                        title
+                                    )
+                                },
+                                onPageError = {
+                                    viewModel.onWebPageError()
+                                }
+                            )
+                        }
                     }
 
                     WebPageState.OFFLINE -> {
@@ -213,12 +227,22 @@ fun BrowserViewScreen(
                 }
             }
 
-            // FLOATING TOP STACK
+            // স্ট্যাটাস বারের ওপরের ফ্ল্যাশ/ওভারল্যাপ ঠেকাতে স্ট্যাটাস বার উচ্চতার সলিড হেডার ব্যাকড্রপ
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(statusBarTop)
+                    .background(MaterialTheme.colorScheme.background)
+            )
+
+            // FLOATING TOP STACK (স্ট্যাটাস বারের ঠিক নিচে নিরাপদভাবে অবস্থান করবে)
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = statusBarTop)
+                    .statusBarsPadding()
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
             ) {
                 LiquidGlassTopBar(
                     url = activeUrl,
@@ -284,7 +308,7 @@ fun BrowserViewScreen(
                 }
             }
 
-            // FLOATING BOTTOM TOOLBAR
+            // FLOATING BOTTOM TOOLBAR (আগের মতোই রাখা হয়েছে)
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
                 Box(
                     modifier = Modifier
