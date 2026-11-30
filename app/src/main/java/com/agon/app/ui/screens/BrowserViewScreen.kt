@@ -1,10 +1,14 @@
 // package com.agon.app.ui.screens
 package com.agon.app.ui.screens
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,8 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -147,52 +155,40 @@ fun BrowserViewScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clipToBounds()
                 .padding(
                     start = innerPadding.calculateLeftPadding(LayoutDirection.Ltr),
                     end = innerPadding.calculateRightPadding(LayoutDirection.Ltr)
                 )
         ) {
-            // স্ট্যাটাস বারের ঠিক নিচ থেকে কন্টেন্ট শুরু হবে যাতে স্ট্যাটাস বারের ভেতরে কিছু ঢুকে না যায়
+            // মূল ব্রাউজার কন্টেন্ট (আগের মতোই পূর্ণ স্ক্রিনে থাকবে)
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .clipToBounds()
+                modifier = Modifier.fillMaxSize()
             ) {
                 when (webPageState) {
                     WebPageState.NORMAL,
                     WebPageState.LOADING -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = topBarHeightApprox +
-                                    if (toolbarConfig.position == ToolbarPosition.TOP && isToolbarVisible) toolbarHeightApprox else 0.dp
+                        RealWebViewContent(
+                            url = activeUrl,
+                            isDesktopSite = isDesktopSite,
+                            reloadTrigger = reloadTrigger,
+                            backTrigger = backTrigger,
+                            forwardTrigger = forwardTrigger,
+                            onPageStarted = {
+                                viewModel.onWebPageStarted()
+                            },
+                            onProgressChanged = { progress ->
+                                viewModel.onWebProgressChanged(progress)
+                            },
+                            onPageFinished = { pageUrl, title ->
+                                viewModel.onWebPageFinished(
+                                    pageUrl,
+                                    title
                                 )
-                        ) {
-                            RealWebViewContent(
-                                url = activeUrl,
-                                isDesktopSite = isDesktopSite,
-                                reloadTrigger = reloadTrigger,
-                                backTrigger = backTrigger,
-                                forwardTrigger = forwardTrigger,
-                                onPageStarted = {
-                                    viewModel.onWebPageStarted()
-                                },
-                                onProgressChanged = { progress ->
-                                    viewModel.onWebProgressChanged(progress)
-                                },
-                                onPageFinished = { pageUrl, title ->
-                                    viewModel.onWebPageFinished(
-                                        pageUrl,
-                                        title
-                                    )
-                                },
-                                onPageError = {
-                                    viewModel.onWebPageError()
-                                }
-                            )
-                        }
+                            },
+                            onPageError = {
+                                viewModel.onWebPageError()
+                            }
+                        )
                     }
 
                     WebPageState.OFFLINE -> {
@@ -227,134 +223,111 @@ fun BrowserViewScreen(
                 }
             }
 
-            // স্ট্যাটাস বারের ওপরের ফ্ল্যাশ/ওভারল্যাপ ঠেকাতে স্ট্যাটাস বার উচ্চতার সলিড হেডার ব্যাকড্রপ
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(statusBarTop)
-                    .background(MaterialTheme.colorScheme.background)
-            )
-
-            // FLOATING TOP STACK (স্ট্যাটাস বারের ঠিক নিচে নিরাপদভাবে অবস্থান করবে)
+            // ১. আলাদা TOPBAR গ্লাস ব্লার ক্যাপসুল (স্ট্যাটাস বারের নিচে নিরাপদভাবে)
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                LiquidGlassTopBar(
-                    url = activeUrl,
-                    searchEngine = searchEngine,
-                    isLoading = isLoading,
-                    progress = pageProgress,
-                    isBookmarked = isBookmarked,
-                    onQuerySubmit = {
-                        viewModel.submitSearch(it)
-                    },
-                    onEngineSelected = {
-                        viewModel.setSearchEngine(it)
-                    },
-                    onReload = {
-                        viewModel.reloadPage()
-                    },
-                    onBookmarkToggle = {
-                        viewModel.toggleBookmarkActivePage()
-                    }
-                )
+                GlassCapsuleBlur(
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    LiquidGlassTopBar(
+                        url = activeUrl,
+                        searchEngine = searchEngine,
+                        isLoading = isLoading,
+                        progress = pageProgress,
+                        isBookmarked = isBookmarked,
+                        onQuerySubmit = {
+                            viewModel.submitSearch(it)
+                        },
+                        onEngineSelected = {
+                            viewModel.setSearchEngine(it)
+                        },
+                        onReload = {
+                            viewModel.reloadPage()
+                        },
+                        onBookmarkToggle = {
+                            viewModel.toggleBookmarkActivePage()
+                        }
+                    )
+                }
 
+                // টপ টুলবার (যদি পজিশন TOP হয়, তবে আলাদা গ্লাস ক্যাপসুলে)
                 if (toolbarConfig.position == ToolbarPosition.TOP) {
                     AnimatedVisibility(
                         visible = isToolbarVisible,
-                        enter = slideInVertically(
-                            initialOffsetY = { -it }
-                        ),
-                        exit = slideOutVertically(
-                            targetOffsetY = { -it }
-                        )
+                        enter = slideInVertically(initialOffsetY = { -it }),
+                        exit = slideOutVertically(targetOffsetY = { -it })
                     ) {
-                        LiquidGlassToolbar(
-                            config = toolbarConfig,
-                            tabCount = tabCount,
-                            isBookmarked = isBookmarked,
-                            onActionClick = { action ->
-                                handleToolbarAction(
-                                    action = action,
-                                    viewModel = viewModel,
-                                    onGoHome = onGoHome,
-                                    onOpenTabs = {
-                                        showTabSwitcherSheet = true
-                                    },
-                                    onOpenShare = {
-                                        showShareDialog = true
-                                    },
-                                    onOpenMenu = {
-                                        showMenuSheet = true
-                                    },
-                                    onOpenSettings = {
-                                        showCustomizerSheet = true
-                                    },
-                                    onOpenWallet = {
-                                        showWalletDialog = true
-                                    },
-                                    onOpenExtensions = {
-                                        showExtensionsDialog = true
-                                    }
-                                )
-                            }
-                        )
+                        GlassCapsuleBlur(
+                            shape = RoundedCornerShape(26.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            LiquidGlassToolbar(
+                                config = toolbarConfig,
+                                tabCount = tabCount,
+                                isBookmarked = isBookmarked,
+                                onActionClick = { action ->
+                                    handleToolbarAction(
+                                        action = action,
+                                        viewModel = viewModel,
+                                        onGoHome = onGoHome,
+                                        onOpenTabs = { showTabSwitcherSheet = true },
+                                        onOpenShare = { showShareDialog = true },
+                                        onOpenMenu = { showMenuSheet = true },
+                                        onOpenSettings = { showCustomizerSheet = true },
+                                        onOpenWallet = { showWalletDialog = true },
+                                        onOpenExtensions = { showExtensionsDialog = true }
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
 
-            // FLOATING BOTTOM TOOLBAR (আগের মতোই রাখা হয়েছে)
+            // ২. আলাদা BOTTOM TOOLBAR গ্লাস ব্লার ক্যাপসুল
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(bottom = navBarBottom)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     AnimatedVisibility(
                         visible = isToolbarVisible,
-                        enter = slideInVertically(
-                            initialOffsetY = { it }
-                        ),
-                        exit = slideOutVertically(
-                            targetOffsetY = { it }
-                        )
+                        enter = slideInVertically(initialOffsetY = { it }),
+                        exit = slideOutVertically(targetOffsetY = { it })
                     ) {
-                        LiquidGlassToolbar(
-                            config = toolbarConfig,
-                            tabCount = tabCount,
-                            isBookmarked = isBookmarked,
-                            onActionClick = { action ->
-                                handleToolbarAction(
-                                    action = action,
-                                    viewModel = viewModel,
-                                    onGoHome = onGoHome,
-                                    onOpenTabs = {
-                                        showTabSwitcherSheet = true
-                                    },
-                                    onOpenShare = {
-                                        showShareDialog = true
-                                    },
-                                    onOpenMenu = {
-                                        showMenuSheet = true
-                                    },
-                                    onOpenSettings = {
-                                        showCustomizerSheet = true
-                                    },
-                                    onOpenWallet = {
-                                        showWalletDialog = true
-                                    },
-                                    onOpenExtensions = {
-                                        showExtensionsDialog = true
-                                    }
-                                )
-                            }
-                        )
+                        GlassCapsuleBlur(
+                            shape = RoundedCornerShape(28.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            LiquidGlassToolbar(
+                                config = toolbarConfig,
+                                tabCount = tabCount,
+                                isBookmarked = isBookmarked,
+                                onActionClick = { action ->
+                                    handleToolbarAction(
+                                        action = action,
+                                        viewModel = viewModel,
+                                        onGoHome = onGoHome,
+                                        onOpenTabs = { showTabSwitcherSheet = true },
+                                        onOpenShare = { showShareDialog = true },
+                                        onOpenMenu = { showMenuSheet = true },
+                                        onOpenSettings = { showCustomizerSheet = true },
+                                        onOpenWallet = { showWalletDialog = true },
+                                        onOpenExtensions = { showExtensionsDialog = true }
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -672,6 +645,50 @@ fun BrowserViewScreen(
                 }
             }
         )
+    }
+}
+
+/**
+ * রেফারেন্স ছবির মতো স্বতন্ত্র ফ্রস্টেড গ্লাস ক্যাপসুল র‍্যাপার (TopBar ও Toolbar-এ আলাদাভাবে ব্যবহৃত)
+ */
+@Composable
+private fun GlassCapsuleBlur(
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val glassGradient = Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.24f),
+            Color.White.copy(alpha = 0.12f)
+        )
+    )
+
+    Box(
+        modifier = modifier
+            .shadow(elevation = 10.dp, shape = shape, clip = false)
+            .clip(shape)
+            .background(Color(0xFF141B1F).copy(alpha = 0.62f))
+            .background(glassGradient)
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.42f),
+                        Color.White.copy(alpha = 0.12f)
+                    )
+                ),
+                shape = shape
+            )
+            .graphicsLayer {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    renderEffect = RenderEffect
+                        .createBlurEffect(18f, 18f, Shader.TileMode.CLAMP)
+                        .asComposeRenderEffect()
+                }
+            }
+    ) {
+        content()
     }
 }
 
