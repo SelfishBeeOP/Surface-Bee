@@ -1,47 +1,46 @@
 package com.agon.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.agon.app.data.GlassTint
 import com.agon.app.data.ToolbarActionEnum
 import com.agon.app.data.ToolbarGlassConfig
-import com.agon.app.ui.theme.ElectricBlue
 
 @Composable
 fun LiquidGlassToolbar(
@@ -53,55 +52,89 @@ fun LiquidGlassToolbar(
 ) {
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
 
-    val baseAlpha = config.opacity
+    val baseAlpha = config.opacity.coerceIn(0.35f, 0.95f)
     val tintColor = config.glassTint.color
 
-    val glassBg = if (isDark) {
-        Color(0xFF151C28).copy(alpha = baseAlpha)
+    // Dark mode: deep emerald-tinted glass; Light mode: crisp frosted crystal glass
+    val baseSurfaceColor = if (isDark) {
+        Color(0xFF0A1D18).copy(alpha = (baseAlpha * 0.88f).coerceAtMost(0.92f))
     } else {
-        Color(0xFFFFFFFF).copy(alpha = baseAlpha)
+        Color(0xFFF6FAF8).copy(alpha = (baseAlpha * 0.90f).coerceAtMost(0.94f))
     }
 
-    val tintGradientColor = tintColor.copy(alpha = if (isDark) 0.18f * baseAlpha else 0.12f * baseAlpha)
-    val glassBorder = tintColor.copy(alpha = 0.35f * baseAlpha)
+    val liquidWashBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = if (isDark) 0.08f else 0.42f),
+            tintColor.copy(alpha = if (isDark) 0.16f else 0.10f),
+            if (isDark) Color(0xFF06120F).copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.04f)
+        )
+    )
 
-    val paddingVertical = config.toolbarSize.barPaddingVertical.dp
-    val iconSize = config.toolbarSize.iconSize.dp
-    val shapeRadius = config.cornerRadius.dp
+    val rimBorderBrush = Brush.verticalGradient(
+        colors = if (isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.30f),
+                tintColor.copy(alpha = 0.28f),
+                Color.White.copy(alpha = 0.06f)
+            )
+        } else {
+            listOf(
+                Color.White.copy(alpha = 0.96f),
+                tintColor.copy(alpha = 0.24f),
+                Color(0xFF0F172A).copy(alpha = 0.10f)
+            )
+        }
+    )
+
+    val tileBgColor = if (isDark) {
+        Color(0xFF13332A).copy(alpha = 0.62f)
+    } else {
+        Color.White.copy(alpha = 0.72f)
+    }
+
+    // Chunky, generous iOS 27-style floating bar dimensions while honoring user customization
+    val extraVertical = (config.toolbarSize.barPaddingVertical + 6).dp
+    val effectiveIconSize = (config.toolbarSize.iconSize + 2).dp
+    val effectiveRadius = config.cornerRadius.coerceAtLeast(28).dp
+    val effectiveElevation = (12f + (config.blurIntensity * 6f)).coerceAtMost(24f).dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = (12 * config.blurIntensity).dp,
-                    shape = RoundedCornerShape(shapeRadius),
-                    spotColor = tintColor.copy(alpha = 0.25f)
-                )
-                .clip(RoundedCornerShape(shapeRadius))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(glassBg, tintGradientColor)
-                    )
-                )
-                .border(1.2.dp, glassBorder, RoundedCornerShape(shapeRadius))
-                .padding(horizontal = config.iconSpacing.dp, vertical = paddingVertical),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+                .heightIn(min = 68.dp),
+            shape = RoundedCornerShape(effectiveRadius),
+            color = baseSurfaceColor,
+            shadowElevation = effectiveElevation,
+            border = BorderStroke(1.2.dp, rimBorderBrush)
         ) {
-            config.activeActions.forEach { action ->
-                ToolbarActionItem(
-                    action = action,
-                    iconSize = iconSize,
-                    tabCount = tabCount,
-                    isBookmarked = isBookmarked,
-                    tintColor = tintColor,
-                    onClick = { onActionClick(action) }
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(liquidWashBrush)
+                    .padding(
+                        horizontal = config.iconSpacing.coerceAtLeast(8).dp,
+                        vertical = extraVertical
+                    ),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                config.activeActions.forEach { action ->
+                    ToolbarActionItem(
+                        action = action,
+                        iconSize = effectiveIconSize,
+                        tabCount = tabCount,
+                        isBookmarked = isBookmarked,
+                        tintColor = tintColor,
+                        tileBgColor = tileBgColor,
+                        isDark = isDark,
+                        onClick = { onActionClick(action) }
+                    )
+                }
             }
         }
     }
@@ -110,61 +143,70 @@ fun LiquidGlassToolbar(
 @Composable
 private fun ToolbarActionItem(
     action: ToolbarActionEnum,
-    iconSize: androidx.compose.ui.unit.Dp,
+    iconSize: Dp,
     tabCount: Int,
     isBookmarked: Boolean,
     tintColor: Color,
+    tileBgColor: Color,
+    isDark: Boolean,
     onClick: () -> Unit
 ) {
+    val tileShape = RoundedCornerShape(16.dp)
+    val tileSize = (iconSize + 22.dp).coerceAtLeast(44.dp)
+
     if (action == ToolbarActionEnum.TABS) {
-        // Tab Counter Pill
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .border(
-                    width = 1.8.dp,
-                    color = tintColor,
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .clickable { onClick() }
-                .padding(horizontal = 9.dp, vertical = 3.dp),
+                .size(tileSize)
+                .clip(tileShape)
+                .background(tileBgColor)
+                .clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "$tabCount",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Black,
-                color = tintColor
-            )
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(tintColor.copy(alpha = if (isDark) 0.24f else 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = tabCount.coerceAtLeast(1).toString(),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isDark) tintColor else MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
     } else {
         val icon = when (action) {
-            ToolbarActionEnum.BACK -> Icons.AutoMirrored.Filled.ArrowBack
-            ToolbarActionEnum.FORWARD -> Icons.AutoMirrored.Filled.ArrowForward
-            ToolbarActionEnum.RELOAD -> Icons.Default.Refresh
-            ToolbarActionEnum.HOME -> Icons.Default.Home
-            ToolbarActionEnum.NEW_TAB -> Icons.Default.Add
-            ToolbarActionEnum.BOOKMARK -> if (isBookmarked) Icons.Default.Star else Icons.Outlined.StarBorder
-            ToolbarActionEnum.DOWNLOADS -> Icons.Default.Download
-            ToolbarActionEnum.SHARE -> Icons.Default.Share
-            ToolbarActionEnum.EXTENSIONS -> Icons.Default.Extension
-            ToolbarActionEnum.WALLET -> Icons.Default.AccountBalanceWallet
-            ToolbarActionEnum.SETTINGS -> Icons.Default.Tune
-            ToolbarActionEnum.MENU -> Icons.Default.MoreVert
-            else -> Icons.Default.Home
+            ToolbarActionEnum.BACK -> Icons.AutoMirrored.Rounded.ArrowBack
+            ToolbarActionEnum.FORWARD -> Icons.AutoMirrored.Rounded.ArrowForward
+            ToolbarActionEnum.RELOAD -> Icons.Rounded.Refresh
+            ToolbarActionEnum.HOME -> Icons.Rounded.Home
+            ToolbarActionEnum.NEW_TAB -> Icons.Rounded.Add
+            ToolbarActionEnum.BOOKMARK -> if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder
+            ToolbarActionEnum.DOWNLOADS -> Icons.Rounded.Download
+            ToolbarActionEnum.SHARE -> Icons.Rounded.Share
+            ToolbarActionEnum.EXTENSIONS -> Icons.Rounded.Extension
+            ToolbarActionEnum.WALLET -> Icons.Rounded.AccountBalanceWallet
+            ToolbarActionEnum.SETTINGS -> Icons.Rounded.Tune
+            ToolbarActionEnum.MENU -> Icons.Rounded.MoreHoriz
+            else -> Icons.Rounded.Home
         }
 
-        val iconTint = if (action == ToolbarActionEnum.BOOKMARK && isBookmarked) {
-            ElectricBlue
-        } else {
-            MaterialTheme.colorScheme.onSurface
+        val iconTint = when {
+            action == ToolbarActionEnum.BOOKMARK && isBookmarked -> tintColor
+            action == ToolbarActionEnum.HOME -> tintColor
+            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
         }
 
         Box(
             modifier = Modifier
-                .clip(CircleShape)
-                .clickable { onClick() }
-                .padding(6.dp),
+                .size(tileSize)
+                .clip(tileShape)
+                .background(tileBgColor)
+                .clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
