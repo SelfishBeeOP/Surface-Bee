@@ -1,975 +1,345 @@
-package com.agon.app.ui.screens
+package com.agon.app.viewmodel
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.SignalWifiOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
 import com.agon.app.data.ToolbarActionEnum
 import com.agon.app.data.ToolbarPosition
 import com.agon.app.data.WebPageState
-import com.agon.app.ui.components.LiquidGlassTopBar
-import com.agon.app.ui.components.LiquidGlassToolbar
-import com.agon.app.ui.components.PageMenuGlassSheet
-import com.agon.app.ui.components.TabSwitcherSheet
-import com.agon.app.ui.components.ToolbarCustomizationSheet
-import com.agon.app.ui.theme.ElectricBlue
-import com.agon.app.ui.theme.SecureLockGreen
-import com.agon.app.ui.theme.SoftCyan
-import com.agon.app.ui.theme.Web3Green
-import com.agon.app.viewmodel.BrowserViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun BrowserViewScreen(
-    viewModel: BrowserViewModel,
-    onGoHome: () -> Unit
-) {
-    val activeUrl by viewModel.activeTabUrl.collectAsState()
-    val activeTitle by viewModel.activeTabTitle.collectAsState()
-    val searchEngine by viewModel.searchEngine.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val pageProgress by viewModel.pageProgress.collectAsState()
-    val webPageState by viewModel.webPageState.collectAsState()
-    val isDesktopSite by viewModel.isDesktopSite.collectAsState()
+data class BrowserTabItem(
+    val id: String,
+    val title: String,
+    val url: String
+)
 
-    val reloadTrigger by viewModel.reloadTrigger.collectAsState()
-    val backTrigger by viewModel.backTrigger.collectAsState()
-    val forwardTrigger by viewModel.forwardTrigger.collectAsState()
+data class ToolbarConfigState(
+    val position: ToolbarPosition = ToolbarPosition.BOTTOM,
+    val opacity: Float = 0.85f,
+    val blur: Float = 16f,
+    val tint: Long = 0xFF064E3B,
+    val cornerRadius: Float = 24f,
+    val size: Float = 1f,
+    val iconSpacing: Float = 8f,
+    val actions: List<ToolbarActionEnum> = listOf(
+        ToolbarActionEnum.BACK,
+        ToolbarActionEnum.FORWARD,
+        ToolbarActionEnum.RELOAD,
+        ToolbarActionEnum.TABS,
+        ToolbarActionEnum.MENU
+    )
+)
 
-    val isPrivacyShieldActive by viewModel.isPrivacyShieldActive.collectAsState()
-    val isBookmarked by viewModel.isBookmarked.collectAsState()
-    val tabs by viewModel.tabs.collectAsState()
-    val tabCount by viewModel.tabCount.collectAsState()
-    val toolbarConfig by viewModel.toolbarConfig.collectAsState()
-    val toastMessage by viewModel.toastMessage.collectAsState()
+class BrowserViewModel : ViewModel() {
 
-    val snackbarHostState = remember { SnackbarHostState() }
+    private val defaultHomeUrl = "https://www.google.com"
 
-    val isToolbarVisible by remember { mutableStateOf(true) }
-    var showTabSwitcherSheet by remember { mutableStateOf(false) }
-    var showMenuSheet by remember { mutableStateOf(false) }
-    var showCustomizerSheet by remember { mutableStateOf(false) }
-    var showShareDialog by remember { mutableStateOf(false) }
-    var showPageInfoDialog by remember { mutableStateOf(false) }
-    var showWalletDialog by remember { mutableStateOf(false) }
-    var showExtensionsDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(toastMessage) {
-        toastMessage?.let { msg ->
-            snackbarHostState.showSnackbar(msg)
-            viewModel.clearToast()
-        }
-    }
-
-    Scaffold(
-        snackbarHost = {
-            SnackbarHost(snackbarHostState)
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { _ ->
-        val statusBarPadding = WindowInsets.statusBars.asPaddingValues()
-        val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
-
-        val topOverlayPadding = PaddingValues(
-            top = statusBarPadding.calculateTopPadding() + 74.dp
+    private val _tabs = MutableStateFlow(
+        listOf(
+            BrowserTabItem(
+                id = "tab_1",
+                title = "New Tab",
+                url = defaultHomeUrl
+            )
         )
-        val bottomOverlayPadding = PaddingValues(
-            bottom = navBarPadding.calculateBottomPadding() + 92.dp
-        )
+    )
+    val tabs: StateFlow<List<BrowserTabItem>> = _tabs.asStateFlow()
 
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // 1. FULL-SCREEN WEB CONTENT (Scrolls underneath floating top & bottom glass bars)
-            Box(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                when (webPageState) {
-                    WebPageState.NORMAL,
-                    WebPageState.LOADING -> {
-                        RealWebViewContent(
-                            url = activeUrl,
-                            isDesktopSite = isDesktopSite,
-                            reloadTrigger = reloadTrigger,
-                            backTrigger = backTrigger,
-                            forwardTrigger = forwardTrigger,
-                            contentPadding = PaddingValues(
-                                top = topOverlayPadding.calculateTopPadding(),
-                                bottom = bottomOverlayPadding.calculateBottomPadding()
-                            ),
-                            onPageStarted = {
-                                viewModel.onWebPageStarted()
-                            },
-                            onProgressChanged = { progress ->
-                                viewModel.onWebProgressChanged(progress)
-                            },
-                            onPageFinished = { pageUrl, title ->
-                                viewModel.onWebPageFinished(
-                                    pageUrl,
-                                    title
-                                )
-                            },
-                            onPageError = {
-                                viewModel.onWebPageError()
-                            }
-                        )
-                    }
+    private val _activeTabId = MutableStateFlow("tab_1")
 
-                    WebPageState.OFFLINE -> {
-                        RenderOfflineStateView(
-                            contentPadding = PaddingValues(
-                                top = topOverlayPadding.calculateTopPadding(),
-                                bottom = bottomOverlayPadding.calculateBottomPadding()
-                            ),
-                            onRetry = {
-                                viewModel.reloadPage()
-                            }
-                        )
-                    }
+    private val _activeTabUrl = MutableStateFlow(defaultHomeUrl)
+    val activeTabUrl: StateFlow<String> = _activeTabUrl.asStateFlow()
 
-                    WebPageState.ERROR -> {
-                        RenderErrorStateView(
-                            url = activeUrl,
-                            contentPadding = PaddingValues(
-                                top = topOverlayPadding.calculateTopPadding(),
-                                bottom = bottomOverlayPadding.calculateBottomPadding()
-                            ),
-                            onReload = {
-                                viewModel.reloadPage()
-                            },
-                            onGoHome = onGoHome
-                        )
-                    }
+    private val _activeTabTitle = MutableStateFlow("New Tab")
+    val activeTabTitle: StateFlow<String> = _activeTabTitle.asStateFlow()
 
-                    WebPageState.EMPTY -> {
-                        RenderEmptyPageStateView(
-                            searchEngineName = searchEngine.name,
-                            contentPadding = PaddingValues(
-                                top = topOverlayPadding.calculateTopPadding(),
-                                bottom = bottomOverlayPadding.calculateBottomPadding()
-                            ),
-                            onSearch = {
-                                viewModel.submitSearch(it)
-                            }
-                        )
-                    }
-                }
-            }
+    private val _searchEngine = MutableStateFlow("Google")
+    val searchEngine: StateFlow<String> = _searchEngine.asStateFlow()
 
-            // 2. FLOATING TOP STACK (Address Bar + optional Top Glass Toolbar)
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .padding(top = statusBarPadding.calculateTopPadding() + 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                LiquidGlassTopBar(
-                    url = activeUrl,
-                    searchEngine = searchEngine,
-                    isLoading = isLoading,
-                    progress = pageProgress,
-                    isBookmarked = isBookmarked,
-                    onQuerySubmit = {
-                        viewModel.submitSearch(it)
-                    },
-                    onEngineSelected = {
-                        viewModel.setSearchEngine(it)
-                    },
-                    onReload = {
-                        viewModel.reloadPage()
-                    },
-                    onBookmarkToggle = {
-                        viewModel.toggleBookmarkActivePage()
-                    }
-                )
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-                if (toolbarConfig.position == ToolbarPosition.TOP) {
-                    AnimatedVisibility(
-                        visible = isToolbarVisible,
-                        enter = slideInVertically(
-                            initialOffsetY = { -it }
-                        ),
-                        exit = slideOutVertically(
-                            targetOffsetY = { -it }
-                        )
-                    ) {
-                        LiquidGlassToolbar(
-                            config = toolbarConfig,
-                            tabCount = tabCount,
-                            isBookmarked = isBookmarked,
-                            onActionClick = { action ->
-                                handleToolbarAction(
-                                    action = action,
-                                    viewModel = viewModel,
-                                    onGoHome = onGoHome,
-                                    onOpenTabs = {
-                                        showTabSwitcherSheet = true
-                                    },
-                                    onOpenShare = {
-                                        showShareDialog = true
-                                    },
-                                    onOpenMenu = {
-                                        showMenuSheet = true
-                                    },
-                                    onOpenSettings = {
-                                        showCustomizerSheet = true
-                                    },
-                                    onOpenWallet = {
-                                        showWalletDialog = true
-                                    },
-                                    onOpenExtensions = {
-                                        showExtensionsDialog = true
-                                    }
-                                )
-                            }
-                        )
-                    }
-                }
-            }
+    private val _pageProgress = MutableStateFlow(0f)
+    val pageProgress: StateFlow<Float> = _pageProgress.asStateFlow()
 
-            // 3. FLOATING BOTTOM GLASS BAR (Floats over bottom edge while content scrolls underneath)
-            if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
-                AnimatedVisibility(
-                    visible = isToolbarVisible,
-                    enter = slideInVertically(
-                        initialOffsetY = { it }
-                    ),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it }
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(bottom = navBarPadding.calculateBottomPadding() + 4.dp)
-                ) {
-                    LiquidGlassToolbar(
-                        config = toolbarConfig,
-                        tabCount = tabCount,
-                        isBookmarked = isBookmarked,
-                        onActionClick = { action ->
-                            handleToolbarAction(
-                                action = action,
-                                viewModel = viewModel,
-                                onGoHome = onGoHome,
-                                onOpenTabs = {
-                                    showTabSwitcherSheet = true
-                                },
-                                onOpenShare = {
-                                    showShareDialog = true
-                                },
-                                onOpenMenu = {
-                                    showMenuSheet = true
-                                },
-                                onOpenSettings = {
-                                    showCustomizerSheet = true
-                                },
-                                onOpenWallet = {
-                                    showWalletDialog = true
-                                },
-                                onOpenExtensions = {
-                                    showExtensionsDialog = true
-                                }
-                            )
-                        }
-                    )
-                }
-            }
-        }
+    private val _webPageState = MutableStateFlow(WebPageState.NORMAL)
+    val webPageState: StateFlow<WebPageState> = _webPageState.asStateFlow()
+
+    private val _isDesktopSite = MutableStateFlow(false)
+    val isDesktopSite: StateFlow<Boolean> = _isDesktopSite.asStateFlow()
+
+    private val _reloadTrigger = MutableStateFlow(0)
+    val reloadTrigger: StateFlow<Int> = _reloadTrigger.asStateFlow()
+
+    private val _backTrigger = MutableStateFlow(0)
+    val backTrigger: StateFlow<Int> = _backTrigger.asStateFlow()
+
+    private val _forwardTrigger = MutableStateFlow(0)
+    val forwardTrigger: StateFlow<Int> = _forwardTrigger.asStateFlow()
+
+    private val _isPrivacyShieldActive = MutableStateFlow(true)
+    val isPrivacyShieldActive: StateFlow<Boolean> = _isPrivacyShieldActive.asStateFlow()
+
+    private val _bookmarkedUrls = MutableStateFlow(setOf<String>())
+    private val _isBookmarked = MutableStateFlow(false)
+    val isBookmarked: StateFlow<Boolean> = _isBookmarked.asStateFlow()
+
+    val tabCount: StateFlow<Int>
+        get() = MutableStateFlow(_tabs.value.size)
+
+    private val _toolbarConfig = MutableStateFlow(ToolbarConfigState())
+    val toolbarConfig: StateFlow<ToolbarConfigState> = _toolbarConfig.asStateFlow()
+
+    private val _toastMessage = MutableStateFlow<String?>(null)
+    val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
+
+    fun onWebPageStarted() {
+        _isLoading.value = true
+        _pageProgress.value = 0.1f
+        _webPageState.value = WebPageState.LOADING
     }
 
-    // TOOLBAR CUSTOMIZATION
-    if (showCustomizerSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                showCustomizerSheet = false
-            },
-            sheetState = rememberModalBottomSheetState(
-                skipPartiallyExpanded = true
-            )
-        ) {
-            ToolbarCustomizationSheet(
-                config = toolbarConfig,
-                onPositionChange = {
-                    viewModel.setToolbarPosition(it)
-                },
-                onOpacityChange = {
-                    viewModel.setToolbarOpacity(it)
-                },
-                onBlurChange = {
-                    viewModel.setToolbarBlur(it)
-                },
-                onTintChange = {
-                    viewModel.setToolbarTint(it)
-                },
-                onCornerRadiusChange = {
-                    viewModel.setToolbarCornerRadius(it)
-                },
-                onSizeChange = {
-                    viewModel.setToolbarSize(it)
-                },
-                onIconSpacingChange = {
-                    viewModel.setToolbarIconSpacing(it)
-                },
-                onMoveActionLeft = {
-                    viewModel.moveActionLeft(it)
-                },
-                onMoveActionRight = {
-                    viewModel.moveActionRight(it)
-                },
-                onAddAction = {
-                    viewModel.addActionToToolbar(it)
-                },
-                onRemoveAction = {
-                    viewModel.removeActionFromToolbar(it)
-                },
-                onResetDefaults = {
-                    viewModel.resetToolbarToDefaults()
-                }
-            )
-        }
+    fun onWebProgressChanged(progress: Int) {
+        val normalized = (progress.coerceIn(0, 100)) / 100f
+        _pageProgress.value = normalized
+        _isLoading.value = progress < 100
     }
 
-    // TAB SWITCHER
-    if (showTabSwitcherSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                showTabSwitcherSheet = false
-            },
-            sheetState = rememberModalBottomSheetState(
-                skipPartiallyExpanded = true
-            )
-        ) {
-            TabSwitcherSheet(
-                tabs = tabs,
-                onSelectTab = { id ->
-                    viewModel.openTab(id)
-                    showTabSwitcherSheet = false
-                },
-                onCloseTab = { id ->
-                    viewModel.closeTab(id)
-                },
-                onNewTab = {
-                    viewModel.addNewTab()
-                    showTabSwitcherSheet = false
-                }
-            )
+    fun onWebPageFinished(pageUrl: String, title: String?) {
+        _isLoading.value = false
+        _pageProgress.value = 1f
+        _webPageState.value = WebPageState.NORMAL
+
+        if (pageUrl.isNotBlank()) {
+            _activeTabUrl.value = pageUrl
+            _isBookmarked.value = _bookmarkedUrls.value.contains(pageUrl)
         }
-    }
-
-    // PAGE MENU
-    if (showMenuSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                showMenuSheet = false
-            },
-            sheetState = rememberModalBottomSheetState(
-                skipPartiallyExpanded = true
-            )
-        ) {
-            PageMenuGlassSheet(
-                isDesktopSite = isDesktopSite,
-                isPrivacyShieldActive = isPrivacyShieldActive,
-                currentState = webPageState,
-                onToggleDesktopSite = {
-                    viewModel.toggleDesktopSite()
-                },
-                onTogglePrivacyShield = {
-                    viewModel.togglePrivacyShield()
-                },
-                onSelectState = { state ->
-                    viewModel.setPageState(state)
-                    showMenuSheet = false
-                },
-                onFindInPage = {
-                    showMenuSheet = false
-                    viewModel.submitSearch("Find in page: Uniswap")
-                },
-                onTranslate = {
-                    showMenuSheet = false
-                    viewModel.submitSearch(
-                        "Translating page to English..."
-                    )
-                },
-                onShowPageInfo = {
-                    showMenuSheet = false
-                    showPageInfoDialog = true
-                },
-                onOpenToolbarCustomizer = {
-                    showMenuSheet = false
-                    showCustomizerSheet = true
-                }
-            )
+        if (!title.isNullOrBlank()) {
+            _activeTabTitle.value = title
         }
-    }
 
-    // SHARE DIALOG
-    if (showShareDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showShareDialog = false
-            },
-            title = {
-                Text("Share Page Link")
-            },
-            text = {
-                Column {
-                    Text(
-                        text = activeTitle,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = activeUrl,
-                        fontSize = 12.sp,
-                        color = ElectricBlue
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        "Share to X, Telegram, WhatsApp, or Copy Link to Clipboard.",
-                        fontSize = 12.sp
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showShareDialog = false
-                    }
-                ) {
-                    Text("Copy Link", color = ElectricBlue)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showShareDialog = false
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            }
+        updateActiveTabMetadata(
+            url = _activeTabUrl.value,
+            title = _activeTabTitle.value
         )
     }
 
-    // WALLET DIALOG
-    if (showWalletDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showWalletDialog = false
-            },
-            title = {
-                Text("BeeBrowser Web3 Wallet")
-            },
-            text = {
-                Column {
-                    Text(
-                        "Address: 0x71C...3B92",
-                        fontWeight = FontWeight.Bold,
-                        color = ElectricBlue
-                    )
+    fun onWebPageError() {
+        _isLoading.value = false
+        _pageProgress.value = 0f
+        _webPageState.value = WebPageState.ERROR
+    }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+    fun submitSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
 
-                    Text(
-                        "Connected to Ethereum Mainnet (Chain ID 1)",
-                        fontSize = 12.sp
-                    )
+        val targetUrl = when {
+            trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+            trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
+            else -> buildSearchUrl(trimmed, _searchEngine.value)
+        }
 
-                    Text(
-                        "Provider status: Active injection",
-                        fontSize = 12.sp,
-                        color = Web3Green
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showWalletDialog = false
-                    }
-                ) {
-                    Text("Close", color = ElectricBlue)
-                }
-            }
+        _activeTabUrl.value = targetUrl
+        _activeTabTitle.value = trimmed
+        _webPageState.value = WebPageState.NORMAL
+        _isBookmarked.value = _bookmarkedUrls.value.contains(targetUrl)
+        updateActiveTabMetadata(url = targetUrl, title = trimmed)
+        _reloadTrigger.update { it + 1 }
+    }
+
+    fun setSearchEngine(engine: String) {
+        if (engine.isNotBlank()) {
+            _searchEngine.value = engine
+        }
+    }
+
+    fun reloadPage() {
+        _webPageState.value = WebPageState.NORMAL
+        _reloadTrigger.update { it + 1 }
+    }
+
+    fun goBack() {
+        _backTrigger.update { it + 1 }
+    }
+
+    fun goForward() {
+        _forwardTrigger.update { it + 1 }
+    }
+
+    fun toggleDesktopSite() {
+        _isDesktopSite.update { !it }
+        _reloadTrigger.update { it + 1 }
+        showToast(
+            if (_isDesktopSite.value) "Desktop site enabled" else "Mobile site enabled"
         )
     }
 
-    // EXTENSIONS DIALOG
-    if (showExtensionsDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showExtensionsDialog = false
-            },
-            title = {
-                Text("BeeBrowser Extensions")
-            },
-            text = {
-                Column {
-                    Text(
-                        "• BeeShield AdBlocker (v2.4 - Enabled)",
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        "• Web3 Provider Injection (v1.8 - Enabled)",
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        "• IPFS Resolver (v0.9 - Active)",
-                        fontSize = 13.sp
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showExtensionsDialog = false
-                    }
-                ) {
-                    Text("Done", color = ElectricBlue)
-                }
-            }
+    fun togglePrivacyShield() {
+        _isPrivacyShieldActive.update { !it }
+        showToast(
+            if (_isPrivacyShieldActive.value) "Privacy Shield active" else "Privacy Shield paused"
         )
     }
 
-    // PAGE INFO DIALOG
-    if (showPageInfoDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showPageInfoDialog = false
-            },
-            title = {
-                Text("Page Security Info")
-            },
-            text = {
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = SecureLockGreen
-                        )
+    fun setPageState(state: WebPageState) {
+        _webPageState.value = state
+    }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+    fun toggleBookmarkActivePage() {
+        val currentUrl = _activeTabUrl.value
+        if (currentUrl.isBlank()) return
 
-                        Text(
-                            "Connection is Secure",
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        "Issuer: BeeShield Global Authority",
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        "Protocol: TLS 1.3, AES_256_GCM",
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        "Cookies: 3 First-Party, 0 Third-Party",
-                        fontSize = 12.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        "BeeShield has blocked 14 trackers on this site.",
-                        fontSize = 11.sp,
-                        color = SoftCyan
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPageInfoDialog = false
-                    }
-                ) {
-                    Text("Close", color = ElectricBlue)
-                }
-            }
+        val updated = _bookmarkedUrls.value.toMutableSet()
+        val nowBookmarked = if (updated.contains(currentUrl)) {
+            updated.remove(currentUrl)
+            false
+        } else {
+            updated.add(currentUrl)
+            true
+        }
+        _bookmarkedUrls.value = updated
+        _isBookmarked.value = nowBookmarked
+        showToast(
+            if (nowBookmarked) "Bookmarked page" else "Removed bookmark"
         )
     }
-}
 
-private fun handleToolbarAction(
-    action: ToolbarActionEnum,
-    viewModel: BrowserViewModel,
-    onGoHome: () -> Unit,
-    onOpenTabs: () -> Unit,
-    onOpenShare: () -> Unit,
-    onOpenMenu: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenWallet: () -> Unit,
-    onOpenExtensions: () -> Unit
-) {
-    when (action) {
-        ToolbarActionEnum.BACK ->
-            viewModel.goBack()
-
-        ToolbarActionEnum.FORWARD ->
-            viewModel.goForward()
-
-        ToolbarActionEnum.RELOAD ->
-            viewModel.reloadPage()
-
-        ToolbarActionEnum.HOME ->
-            onGoHome()
-
-        ToolbarActionEnum.NEW_TAB ->
-            viewModel.addNewTab()
-
-        ToolbarActionEnum.TABS ->
-            onOpenTabs()
-
-        ToolbarActionEnum.BOOKMARK ->
-            viewModel.toggleBookmarkActivePage()
-
-        ToolbarActionEnum.DOWNLOADS ->
-            viewModel.showToast("Opening Downloads Manager...")
-
-        ToolbarActionEnum.SHARE ->
-            onOpenShare()
-
-        ToolbarActionEnum.EXTENSIONS ->
-            onOpenExtensions()
-
-        ToolbarActionEnum.WALLET ->
-            onOpenWallet()
-
-        ToolbarActionEnum.SETTINGS ->
-            onOpenSettings()
-
-        ToolbarActionEnum.MENU ->
-            onOpenMenu()
+    fun addNewTab(url: String = defaultHomeUrl, title: String = "New Tab") {
+        val newId = "tab_${System.currentTimeMillis()}"
+        val newTab = BrowserTabItem(id = newId, title = title, url = url)
+        _tabs.update { it + newTab }
+        _activeTabId.value = newId
+        _activeTabUrl.value = url
+        _activeTabTitle.value = title
+        _webPageState.value = WebPageState.NORMAL
+        _isBookmarked.value = _bookmarkedUrls.value.contains(url)
     }
-}
 
-@Composable
-private fun RenderOfflineStateView(
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    onRetry: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SignalWifiOff,
-                        contentDescription = "Offline",
-                        tint = SoftCyan,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
+    fun openTab(tabId: String) {
+        val target = _tabs.value.find { it.id == tabId } ?: return
+        _activeTabId.value = target.id
+        _activeTabUrl.value = target.url
+        _activeTabTitle.value = target.title
+        _webPageState.value = WebPageState.NORMAL
+        _isBookmarked.value = _bookmarkedUrls.value.contains(target.url)
+    }
 
-                Spacer(modifier = Modifier.height(16.dp))
+    fun closeTab(tabId: String) {
+        val currentList = _tabs.value
+        if (currentList.size <= 1) {
+            _activeTabUrl.value = defaultHomeUrl
+            _activeTabTitle.value = "New Tab"
+            _tabs.value = listOf(currentList.first().copy(url = defaultHomeUrl, title = "New Tab"))
+            return
+        }
 
-                Text(
-                    "No Internet Connection",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+        val remaining = currentList.filterNot { it.id == tabId }
+        _tabs.value = remaining
 
-                Spacer(modifier = Modifier.height(6.dp))
+        if (_activeTabId.value == tabId) {
+            val nextTab = remaining.last()
+            openTab(nextTab.id)
+        }
+    }
 
-                Text(
-                    "Check your mobile data or Wi-Fi settings and try again.",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+    fun setToolbarPosition(position: ToolbarPosition) {
+        _toolbarConfig.update { it.copy(position = position) }
+    }
 
-                Spacer(modifier = Modifier.height(20.dp))
+    fun setToolbarOpacity(opacity: Float) {
+        _toolbarConfig.update { it.copy(opacity = opacity.coerceIn(0f, 1f)) }
+    }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ElectricBlue)
-                        .clickable {
-                            onRetry()
-                        }
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = 12.dp
-                        )
-                ) {
-                    Text(
-                        "Retry Connection",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
+    fun setToolbarBlur(blur: Float) {
+        _toolbarConfig.update { it.copy(blur = blur.coerceAtLeast(0f)) }
+    }
+
+    fun setToolbarTint(tint: Long) {
+        _toolbarConfig.update { it.copy(tint = tint) }
+    }
+
+    fun setToolbarCornerRadius(cornerRadius: Float) {
+        _toolbarConfig.update { it.copy(cornerRadius = cornerRadius.coerceAtLeast(0f)) }
+    }
+
+    fun setToolbarSize(size: Float) {
+        _toolbarConfig.update { it.copy(size = size.coerceIn(0.5f, 2f)) }
+    }
+
+    fun setToolbarIconSpacing(spacing: Float) {
+        _toolbarConfig.update { it.copy(iconSpacing = spacing.coerceAtLeast(0f)) }
+    }
+
+    fun moveActionLeft(action: ToolbarActionEnum) {
+        _toolbarConfig.update { config ->
+            val list = config.actions.toMutableList()
+            val index = list.indexOf(action)
+            if (index > 0) {
+                val temp = list[index - 1]
+                list[index - 1] = list[index]
+                list[index] = temp
+            }
+            config.copy(actions = list)
+        }
+    }
+
+    fun moveActionRight(action: ToolbarActionEnum) {
+        _toolbarConfig.update { config ->
+            val list = config.actions.toMutableList()
+            val index = list.indexOf(action)
+            if (index in 0 until list.lastIndex) {
+                val temp = list[index + 1]
+                list[index + 1] = list[index]
+                list[index] = temp
+            }
+            config.copy(actions = list)
+        }
+    }
+
+    fun addActionToToolbar(action: ToolbarActionEnum) {
+        _toolbarConfig.update { config ->
+            if (config.actions.contains(action)) config
+            else config.copy(actions = config.actions + action)
+        }
+    }
+
+    fun removeActionFromToolbar(action: ToolbarActionEnum) {
+        _toolbarConfig.update { config ->
+            config.copy(actions = config.actions.filterNot { it == action })
+        }
+    }
+
+    fun resetToolbarToDefaults() {
+        _toolbarConfig.value = ToolbarConfigState()
+    }
+
+    fun showToast(message: String) {
+        _toastMessage.value = message
+    }
+
+    fun clearToast() {
+        _toastMessage.value = null
+    }
+
+    private fun updateActiveTabMetadata(url: String, title: String) {
+        val activeId = _activeTabId.value
+        _tabs.update { list ->
+            list.map { tab ->
+                if (tab.id == activeId) tab.copy(url = url, title = title) else tab
             }
         }
     }
-}
 
-@Composable
-private fun RenderErrorStateView(
-    url: String,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    onReload: () -> Unit,
-    onGoHome: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ErrorOutline,
-                    contentDescription = "Error",
-                    tint = Color(0xFFEF4444),
-                    modifier = Modifier.size(48.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    "This site can't be reached",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    "ERR_NAME_NOT_RESOLVED: Server DNS address could not be found for $url",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(ElectricBlue)
-                            .clickable {
-                                onReload()
-                            }
-                            .padding(
-                                horizontal = 16.dp,
-                                vertical = 10.dp
-                            )
-                    ) {
-                        Text(
-                            "Reload",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .clickable {
-                                onGoHome()
-                            }
-                            .padding(
-                                horizontal = 16.dp,
-                                vertical = 10.dp
-                            )
-                    ) {
-                        Text(
-                            "Return Home",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RenderEmptyPageStateView(
-    searchEngineName: String,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    onSearch: (String) -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(24.dp)
-        ) {
-            Text("🐝", fontSize = 48.sp)
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                "BeeBrowser New Tab",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                "Type address or search with $searchEngineName above",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable {
-                            onSearch("https://github.com/trending")
-                        }
-                        .padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        )
-                ) {
-                    Text("GitHub Trending", fontSize = 12.sp)
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable {
-                            onSearch("https://app.uniswap.org")
-                        }
-                        .padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        )
-                ) {
-                    Text("Uniswap V3", fontSize = 12.sp)
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable {
-                            onSearch("https://news.ycombinator.com")
-                        }
-                        .padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        )
-                ) {
-                    Text("Hacker News", fontSize = 12.sp)
-                }
-            }
+    private fun buildSearchUrl(query: String, engine: String): String {
+        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+        return when (engine.lowercase()) {
+            "duckduckgo" -> "https://duckduckgo.com/?q=$encoded"
+            "bing" -> "https://www.bing.com/search?q=$encoded"
+            "brave" -> "https://search.brave.com/search?q=$encoded"
+            else -> "https://www.google.com/search?q=$encoded"
         }
     }
 }
