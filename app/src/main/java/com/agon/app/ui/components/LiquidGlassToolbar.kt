@@ -1,13 +1,17 @@
 // package com.agon.app.ui.components
 package com.agon.app.ui.components
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -36,12 +40,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agon.app.data.ToolbarActionEnum
 import com.agon.app.data.ToolbarGlassConfig
+
+private fun Modifier.glassLayerBlur(radiusPx: Float = 22f): Modifier {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        this.graphicsLayer {
+            renderEffect = RenderEffect.createBlurEffect(
+                radiusPx,
+                radiusPx,
+                Shader.TileMode.CLAMP
+            ).asComposeRenderEffect()
+        }
+    } else {
+        this
+    }
+}
 
 @Composable
 fun LiquidGlassToolbar(
@@ -56,7 +76,6 @@ fun LiquidGlassToolbar(
     val baseAlpha = config.opacity.coerceIn(0.25f, 0.85f)
     val tintColor = config.glassTint.color
 
-    // Unified translucent glass pill: dark emerald glass in dark mode, frosted glass in light mode
     val baseSurfaceColor = if (isDark) {
         Color(0xFF071A15).copy(alpha = (baseAlpha * 0.58f).coerceIn(0.35f, 0.72f))
     } else {
@@ -71,23 +90,50 @@ fun LiquidGlassToolbar(
         )
     )
 
+    val glassHighlightBorder = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.26f),
+                tintColor.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.05f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.85f),
+                Color(0xFF0F172A).copy(alpha = 0.08f)
+            )
+        )
+    }
+
     val effectiveVerticalPadding = config.toolbarSize.barPaddingVertical.coerceAtLeast(6).dp
     val effectiveIconSize = config.toolbarSize.iconSize.coerceAtLeast(18).dp
     val effectiveRadius = config.cornerRadius.coerceIn(22, 36).dp
     val effectiveSpacing = config.iconSpacing.coerceAtLeast(4).dp
+    val barHeight = (effectiveVerticalPadding * 2) + effectiveIconSize + 16.dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 50.dp),
+                .size(width = 0.dp, height = barHeight)
+                .then(Modifier.fillMaxWidth())
+                .clip(RoundedCornerShape(effectiveRadius))
+                .glassLayerBlur(22f)
+                .background(baseSurfaceColor)
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(effectiveRadius),
-            color = baseSurfaceColor,
-            shadowElevation = 0.dp
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, glassHighlightBorder)
         ) {
             Row(
                 modifier = Modifier
