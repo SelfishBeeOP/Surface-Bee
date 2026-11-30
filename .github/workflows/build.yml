@@ -1,4 +1,4 @@
-name: Surface Bee
+name: Build Lightweight Extension Browser
 
 on:
   workflow_dispatch:
@@ -40,5 +40,5 @@ jobs:
       - name: Upload Ready APK
         uses: actions/upload-artifact@v4
         with:
-          name: SurfaceBee-APK
-          path: SurfaceBee.apk
+          name: MyLightBrowser-APK
+          path: MyLightBrowser.apk
