@@ -1,0 +1,44 @@
+name: Surface Bee
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Java & APK Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool zipalign apksigner wget
+
+      - name: Download Base Chromium Engine (Kiwi Arm64)
+        run: |
+          wget -O base.apk "https://github.com/kiwibrowser/src.next/releases/latest/download/com.kiwibrowser.browser-arm64-github.apk"
+
+      - name: Decompile & Make Lightweight (Remove Bloat)
+        run: |
+          apktool d base.apk -o browser_src
+          # Change Browser Name to Your Browser
+          sed -i 's/Kiwi Browser/MyLight Browser/g' browser_src/res/values/strings.xml
+          # Remove unnecessary language packs & heavy assets to make it lightweight
+          rm -rf browser_src/res/values-*
+
+      - name: Rebuild & Sign APK
+        run: |
+          apktool b browser_src -o unsigned.apk
+          zipalign -v -p 4 unsigned.apk aligned.apk
+          # Generate a temporary signing key
+          keytool -genkey -v -keystore my-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias -storepass password -keypass password -dname "CN=Dev, OU=Dev, O=Dev, L=Dhaka, S=Dhaka, C=BD"
+          apksigner sign --ks my-key.jks --ks-pass pass:password --out MyLightBrowser.apk aligned.apk
+
+      - name: Upload Ready APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SurfaceBee-APK
+          path: SurfaceBee.apk
