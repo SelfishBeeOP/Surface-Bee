@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -198,10 +197,10 @@ fun LiquidGlassTopBar(
 
                 TextField(
                     value = textInput,
-                    onValueChange = { textInput = it },
+                    onValueChange = { updated -> textInput = updated },
                     placeholder = {
                         Text(
-                            "Search or enter address...",
+                            text = "Search or enter address...",
                             fontSize = 12.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -213,10 +212,9 @@ fun LiquidGlassTopBar(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .onFocusChanged { isFocused = it.isFocused },
+                        .onFocusChanged { focusState -> isFocused = focusState.isFocused },
                     singleLine = true,
                     maxLines = 1,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
