@@ -1,4 +1,3 @@
-
 package com.agon.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -9,13 +8,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agon.app.data.ToolbarActionEnum
@@ -101,6 +106,23 @@ fun BrowserViewScreen(
     var showWalletDialog by remember { mutableStateOf(false) }
     var showExtensionsDialog by remember { mutableStateOf(false) }
 
+    val statusBarTop: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottom: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    val toolbarHeightApprox: Dp = (toolbarConfig.toolbarSize.barPaddingVertical * 2 + 34).dp
+    val topBarHeightApprox: Dp = 68.dp
+
+    val topGlassInset: Dp = statusBarTop + topBarHeightApprox +
+        if (toolbarConfig.position == ToolbarPosition.TOP && isToolbarVisible) toolbarHeightApprox else 0.dp
+
+    val bottomGlassInset: Dp = navBarBottom +
+        if (toolbarConfig.position == ToolbarPosition.BOTTOM && isToolbarVisible) toolbarHeightApprox else 0.dp
+
+    val scrollContentPadding = PaddingValues(
+        top = topGlassInset + 8.dp,
+        bottom = bottomGlassInset + 12.dp
+    )
+
     LaunchedEffect(toastMessage) {
         toastMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -110,89 +132,27 @@ fun BrowserViewScreen(
 
     Scaffold(
         snackbarHost = {
-            SnackbarHost(snackbarHostState)
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = bottomGlassInset)
+            )
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
 
-        // Main browser layout.
-        // The page now occupies only the space between the toolbars.
-        Column(
+        // Full-bleed floating glass container:
+        // Web content scrolls underneath top & bottom glass bars while respecting safe padding.
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(
+                    start = innerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                    end = innerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+                )
         ) {
-
-            // TOP ADDRESS BAR
-            LiquidGlassTopBar(
-                url = activeUrl,
-                searchEngine = searchEngine,
-                isLoading = isLoading,
-                progress = pageProgress,
-                isBookmarked = isBookmarked,
-                onQuerySubmit = {
-                    viewModel.submitSearch(it)
-                },
-                onEngineSelected = {
-                    viewModel.setSearchEngine(it)
-                },
-                onReload = {
-                    viewModel.reloadPage()
-                },
-                onBookmarkToggle = {
-                    viewModel.toggleBookmarkActivePage()
-                }
-            )
-
-            // TOP TOOLBAR
-            if (toolbarConfig.position == ToolbarPosition.TOP) {
-                AnimatedVisibility(
-                    visible = isToolbarVisible,
-                    enter = slideInVertically(
-                        initialOffsetY = { -it }
-                    ),
-                    exit = slideOutVertically(
-                        targetOffsetY = { -it }
-                    )
-                ) {
-                    LiquidGlassToolbar(
-                        config = toolbarConfig,
-                        tabCount = tabCount,
-                        isBookmarked = isBookmarked,
-                        onActionClick = { action ->
-                            handleToolbarAction(
-                                action = action,
-                                viewModel = viewModel,
-                                onGoHome = onGoHome,
-                                onOpenTabs = {
-                                    showTabSwitcherSheet = true
-                                },
-                                onOpenShare = {
-                                    showShareDialog = true
-                                },
-                                onOpenMenu = {
-                                    showMenuSheet = true
-                                },
-                                onOpenSettings = {
-                                    showCustomizerSheet = true
-                                },
-                                onOpenWallet = {
-                                    showWalletDialog = true
-                                },
-                                onOpenExtensions = {
-                                    showExtensionsDialog = true
-                                }
-                            )
-                        }
-                    )
-                }
-            }
-
-            // WEB PAGE CONTENT AREA
+            // 1. UNDERLYING WEB / STATE CONTENT AREA
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                modifier = Modifier.fillMaxSize()
             ) {
                 when (webPageState) {
                     WebPageState.NORMAL,
@@ -203,6 +163,7 @@ fun BrowserViewScreen(
                             reloadTrigger = reloadTrigger,
                             backTrigger = backTrigger,
                             forwardTrigger = forwardTrigger,
+                            contentPadding = scrollContentPadding,
                             onPageStarted = {
                                 viewModel.onWebPageStarted()
                             },
@@ -223,6 +184,7 @@ fun BrowserViewScreen(
 
                     WebPageState.OFFLINE -> {
                         RenderOfflineStateView(
+                            contentPadding = scrollContentPadding,
                             onRetry = {
                                 viewModel.reloadPage()
                             }
@@ -232,6 +194,7 @@ fun BrowserViewScreen(
                     WebPageState.ERROR -> {
                         RenderErrorStateView(
                             url = activeUrl,
+                            contentPadding = scrollContentPadding,
                             onReload = {
                                 viewModel.reloadPage()
                             },
@@ -242,6 +205,7 @@ fun BrowserViewScreen(
                     WebPageState.EMPTY -> {
                         RenderEmptyPageStateView(
                             searchEngineName = searchEngine.name,
+                            contentPadding = scrollContentPadding,
                             onSearch = {
                                 viewModel.submitSearch(it)
                             }
@@ -250,47 +214,125 @@ fun BrowserViewScreen(
                 }
             }
 
-            // BOTTOM TOOLBAR
+            // 2. FLOATING TOP STACK (ADDRESS BAR + OPTIONAL TOP TOOLBAR)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = statusBarTop)
+            ) {
+                LiquidGlassTopBar(
+                    url = activeUrl,
+                    searchEngine = searchEngine,
+                    isLoading = isLoading,
+                    progress = pageProgress,
+                    isBookmarked = isBookmarked,
+                    onQuerySubmit = {
+                        viewModel.submitSearch(it)
+                    },
+                    onEngineSelected = {
+                        viewModel.setSearchEngine(it)
+                    },
+                    onReload = {
+                        viewModel.reloadPage()
+                    },
+                    onBookmarkToggle = {
+                        viewModel.toggleBookmarkActivePage()
+                    }
+                )
+
+                if (toolbarConfig.position == ToolbarPosition.TOP) {
+                    AnimatedVisibility(
+                        visible = isToolbarVisible,
+                        enter = slideInVertically(
+                            initialOffsetY = { -it }
+                        ),
+                        exit = slideOutVertically(
+                            targetOffsetY = { -it }
+                        )
+                    ) {
+                        LiquidGlassToolbar(
+                            config = toolbarConfig,
+                            tabCount = tabCount,
+                            isBookmarked = isBookmarked,
+                            onActionClick = { action ->
+                                handleToolbarAction(
+                                    action = action,
+                                    viewModel = viewModel,
+                                    onGoHome = onGoHome,
+                                    onOpenTabs = {
+                                        showTabSwitcherSheet = true
+                                    },
+                                    onOpenShare = {
+                                        showShareDialog = true
+                                    },
+                                    onOpenMenu = {
+                                        showMenuSheet = true
+                                    },
+                                    onOpenSettings = {
+                                        showCustomizerSheet = true
+                                    },
+                                    onOpenWallet = {
+                                        showWalletDialog = true
+                                    },
+                                    onOpenExtensions = {
+                                        showExtensionsDialog = true
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            // 3. FLOATING BOTTOM TOOLBAR
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
-                AnimatedVisibility(
-                    visible = isToolbarVisible,
-                    enter = slideInVertically(
-                        initialOffsetY = { it }
-                    ),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it }
-                    )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(bottom = navBarBottom)
                 ) {
-                    LiquidGlassToolbar(
-                        config = toolbarConfig,
-                        tabCount = tabCount,
-                        isBookmarked = isBookmarked,
-                        onActionClick = { action ->
-                            handleToolbarAction(
-                                action = action,
-                                viewModel = viewModel,
-                                onGoHome = onGoHome,
-                                onOpenTabs = {
-                                    showTabSwitcherSheet = true
-                                },
-                                onOpenShare = {
-                                    showShareDialog = true
-                                },
-                                onOpenMenu = {
-                                    showMenuSheet = true
-                                },
-                                onOpenSettings = {
-                                    showCustomizerSheet = true
-                                },
-                                onOpenWallet = {
-                                    showWalletDialog = true
-                                },
-                                onOpenExtensions = {
-                                    showExtensionsDialog = true
-                                }
-                            )
-                        }
-                    )
+                    AnimatedVisibility(
+                        visible = isToolbarVisible,
+                        enter = slideInVertically(
+                            initialOffsetY = { it }
+                        ),
+                        exit = slideOutVertically(
+                            targetOffsetY = { it }
+                        )
+                    ) {
+                        LiquidGlassToolbar(
+                            config = toolbarConfig,
+                            tabCount = tabCount,
+                            isBookmarked = isBookmarked,
+                            onActionClick = { action ->
+                                handleToolbarAction(
+                                    action = action,
+                                    viewModel = viewModel,
+                                    onGoHome = onGoHome,
+                                    onOpenTabs = {
+                                        showTabSwitcherSheet = true
+                                    },
+                                    onOpenShare = {
+                                        showShareDialog = true
+                                    },
+                                    onOpenMenu = {
+                                        showMenuSheet = true
+                                    },
+                                    onOpenSettings = {
+                                        showCustomizerSheet = true
+                                    },
+                                    onOpenWallet = {
+                                        showWalletDialog = true
+                                    },
+                                    onOpenExtensions = {
+                                        showExtensionsDialog = true
+                                    }
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -672,10 +714,13 @@ private fun handleToolbarAction(
 
 @Composable
 private fun RenderOfflineStateView(
+    contentPadding: PaddingValues,
     onRetry: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -752,11 +797,14 @@ private fun RenderOfflineStateView(
 @Composable
 private fun RenderErrorStateView(
     url: String,
+    contentPadding: PaddingValues,
     onReload: () -> Unit,
     onGoHome: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -849,10 +897,13 @@ private fun RenderErrorStateView(
 @Composable
 private fun RenderEmptyPageStateView(
     searchEngineName: String,
+    contentPadding: PaddingValues,
     onSearch: (String) -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Column(
