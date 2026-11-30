@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +23,7 @@ import com.agon.app.ui.screens.BrowserViewScreen
 import com.agon.app.ui.screens.HomeScreen
 import com.agon.app.ui.screens.SettingsScreen
 import com.agon.app.ui.theme.AgonAppTheme
+import com.agon.app.ui.theme.ThemeMode
 import com.agon.app.viewmodel.BrowserViewModel
 
 class MainActivity : ComponentActivity() {
@@ -31,18 +33,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             val browserViewModel: BrowserViewModel = viewModel()
             val themeMode by browserViewModel.themeMode.collectAsState()
+            val systemDark = isSystemInDarkTheme()
 
             val view = LocalView.current
             val window = (view.context as? Activity)?.window
 
-            // আপনার ThemeMode enum অনুযায়ী ডার্ক মোড চেক করুন (যেমন: themeMode.name.contains("DARK", ignoreCase = true))
-            val isDarkTheme = themeMode.toString().contains("DARK", ignoreCase = true)
+            val isDarkTheme = when (themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> systemDark
+            }
 
             if (window != null && !view.isInEditMode) {
                 LaunchedEffect(isDarkTheme) {
                     WindowCompat.setDecorFitsSystemWindows(window, false)
                     val controller = WindowInsetsControllerCompat(window, view)
-                    // ডার্ক মোডে isAppearanceLightStatusBars = false হলে স্ট্যাটাস বারের লেখা/আইকন হালকা/সাদা দেখাবে
                     controller.isAppearanceLightStatusBars = !isDarkTheme
                     controller.isAppearanceLightNavigationBars = !isDarkTheme
                 }
