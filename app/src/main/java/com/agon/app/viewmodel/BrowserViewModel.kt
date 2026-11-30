@@ -1,3 +1,4 @@
+
 package com.agon.app.viewmodel
 
 import android.app.Application
@@ -27,7 +28,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -96,6 +96,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val _pageProgress = MutableStateFlow(1.0f)
     val pageProgress: StateFlow<Float> = _pageProgress.asStateFlow()
 
+    private val _reloadTrigger = MutableStateFlow(0)
+    val reloadTrigger: StateFlow<Int> = _reloadTrigger.asStateFlow()
+
+    private val _backTrigger = MutableStateFlow(0)
+    val backTrigger: StateFlow<Int> = _backTrigger.asStateFlow()
+
+    private val _forwardTrigger = MutableStateFlow(0)
+    val forwardTrigger: StateFlow<Int> = _forwardTrigger.asStateFlow()
+
     private val _isDesktopSite = MutableStateFlow(false)
     val isDesktopSite: StateFlow<Boolean> = _isDesktopSite.asStateFlow()
 
@@ -111,26 +120,49 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch {
             getApplication<Application>().dataStore.data.collect { prefs ->
+
                 val modeStr = prefs[THEME_KEY] ?: ThemeMode.SYSTEM.name
+
                 try {
                     _themeMode.value = ThemeMode.valueOf(modeStr)
                 } catch (e: Exception) {
                     _themeMode.value = ThemeMode.SYSTEM
                 }
 
-                // Restore Toolbar Config
-                val pos = try { ToolbarPosition.valueOf(prefs[TOOLBAR_POS_KEY] ?: "BOTTOM") } catch (e: Exception) { ToolbarPosition.BOTTOM }
+                val pos = try {
+                    ToolbarPosition.valueOf(prefs[TOOLBAR_POS_KEY] ?: "BOTTOM")
+                } catch (e: Exception) {
+                    ToolbarPosition.BOTTOM
+                }
+
                 val opacity = prefs[TOOLBAR_OPACITY_KEY] ?: 0.85f
                 val blur = prefs[TOOLBAR_BLUR_KEY] ?: 0.8f
-                val tint = try { GlassTint.valueOf(prefs[TOOLBAR_TINT_KEY] ?: "ELECTRIC_BLUE") } catch (e: Exception) { GlassTint.ELECTRIC_BLUE }
+
+                val tint = try {
+                    GlassTint.valueOf(prefs[TOOLBAR_TINT_KEY] ?: "ELECTRIC_BLUE")
+                } catch (e: Exception) {
+                    GlassTint.ELECTRIC_BLUE
+                }
+
                 val radius = prefs[TOOLBAR_RADIUS_KEY] ?: 32
-                val size = try { ToolbarSize.valueOf(prefs[TOOLBAR_SIZE_KEY] ?: "NORMAL") } catch (e: Exception) { ToolbarSize.NORMAL }
+
+                val size = try {
+                    ToolbarSize.valueOf(prefs[TOOLBAR_SIZE_KEY] ?: "NORMAL")
+                } catch (e: Exception) {
+                    ToolbarSize.NORMAL
+                }
+
                 val spacing = prefs[TOOLBAR_SPACING_KEY] ?: 8
 
                 val actionsStr = prefs[TOOLBAR_ACTIONS_KEY]
+
                 val actions = if (!actionsStr.isNullOrEmpty()) {
                     actionsStr.split(",").mapNotNull { name ->
-                        try { ToolbarActionEnum.valueOf(name) } catch (e: Exception) { null }
+                        try {
+                            ToolbarActionEnum.valueOf(name)
+                        } catch (e: Exception) {
+                            null
+                        }
                     }
                 } else {
                     ToolbarGlassConfig().activeActions
@@ -144,7 +176,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                     cornerRadius = radius,
                     toolbarSize = size,
                     iconSpacing = spacing,
-                    activeActions = if (actions.isNotEmpty()) actions else ToolbarGlassConfig().activeActions
+                    activeActions = if (actions.isNotEmpty()) {
+                        actions
+                    } else {
+                        ToolbarGlassConfig().activeActions
+                    }
                 )
             }
         }
@@ -152,6 +188,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     private fun saveToolbarConfig(config: ToolbarGlassConfig) {
         _toolbarConfig.value = config
+
         viewModelScope.launch {
             getApplication<Application>().dataStore.edit { prefs ->
                 prefs[TOOLBAR_POS_KEY] = config.position.name
@@ -161,7 +198,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 prefs[TOOLBAR_RADIUS_KEY] = config.cornerRadius
                 prefs[TOOLBAR_SIZE_KEY] = config.toolbarSize.name
                 prefs[TOOLBAR_SPACING_KEY] = config.iconSpacing
-                prefs[TOOLBAR_ACTIONS_KEY] = config.activeActions.joinToString(",") { it.name }
+                prefs[TOOLBAR_ACTIONS_KEY] =
+                    config.activeActions.joinToString(",") { it.name }
             }
         }
     }
@@ -199,6 +237,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun moveActionLeft(action: ToolbarActionEnum) {
         val current = _toolbarConfig.value.activeActions.toMutableList()
         val index = current.indexOf(action)
+
         if (index > 0) {
             val item = current.removeAt(index)
             current.add(index - 1, item)
@@ -209,6 +248,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun moveActionRight(action: ToolbarActionEnum) {
         val current = _toolbarConfig.value.activeActions.toMutableList()
         val index = current.indexOf(action)
+
         if (index >= 0 && index < current.size - 1) {
             val item = current.removeAt(index)
             current.add(index + 1, item)
@@ -229,6 +269,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             showToast("Minimum 2 actions required on toolbar")
             return
         }
+
         val updated = _toolbarConfig.value.activeActions.filterNot { it == action }
         saveToolbarConfig(_toolbarConfig.value.copy(activeActions = updated))
         showToast("Removed ${action.displayName}")
@@ -241,6 +282,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun setThemeMode(mode: ThemeMode) {
         _themeMode.value = mode
+
         viewModelScope.launch {
             getApplication<Application>().dataStore.edit { prefs ->
                 prefs[THEME_KEY] = mode.name
@@ -259,54 +301,120 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun submitSearch(query: String = _searchQuery.value) {
         if (query.isBlank()) return
-        val finalUrl = if (query.startsWith("http://") || query.startsWith("https://")) {
+
+        val finalUrl = if (
+            query.startsWith("http://") || query.startsWith("https://")
+        ) {
             query
         } else if (query.contains(".") && !query.contains(" ")) {
             "https://$query"
         } else {
             "${_searchEngine.value.searchUrl}$query"
         }
+
         _activeTabUrl.value = finalUrl
         _searchQuery.value = finalUrl
-        val titleCandidate = when {
-            finalUrl.contains("uniswap") -> "Uniswap V3 DEX"
-            finalUrl.contains("github") -> "GitHub Trending"
-            finalUrl.contains("coindesk") -> "CoinDesk Live"
-            finalUrl.contains("wikipedia") -> "Wikipedia Org"
-            else -> query.take(24)
-        }
-        _activeTabTitle.value = titleCandidate
+
+        _activeTabTitle.value = query.take(24)
         checkIfBookmarked(finalUrl)
-        simulatePageLoad()
+
+        _isLoading.value = true
+        _webPageState.value = WebPageState.LOADING
+        _pageProgress.value = 0f
     }
 
+    // Kept for demo states only. Real website loading is handled by WebView.
     fun simulatePageLoad() {
         viewModelScope.launch {
             _isLoading.value = true
             _webPageState.value = WebPageState.LOADING
             _pageProgress.value = 0.15f
+
             delay(200)
             _pageProgress.value = 0.45f
+
             delay(250)
             _pageProgress.value = 0.85f
+
             delay(200)
             _pageProgress.value = 1.0f
+
             _isLoading.value = false
             _webPageState.value = WebPageState.NORMAL
         }
     }
 
+    fun onWebPageStarted() {
+        _isLoading.value = true
+        _webPageState.value = WebPageState.LOADING
+        _pageProgress.value = 0f
+    }
+
+    fun onWebProgressChanged(progress: Int) {
+        _pageProgress.value = progress.coerceIn(0, 100) / 100f
+    }
+
+    fun onWebPageFinished(url: String, title: String?) {
+        _activeTabUrl.value = url
+        _activeTabTitle.value = title?.takeIf { it.isNotBlank() } ?: url
+        _searchQuery.value = url
+
+        _isLoading.value = false
+        _pageProgress.value = 1f
+        _webPageState.value = WebPageState.NORMAL
+
+        checkIfBookmarked(url)
+
+        _tabs.update { list ->
+            list.map { tab ->
+                if (tab.isActive) {
+                    tab.copy(
+                        url = url,
+                        title = _activeTabTitle.value
+                    )
+                } else {
+                    tab
+                }
+            }
+        }
+    }
+
+    fun onWebPageError() {
+        _isLoading.value = false
+        _pageProgress.value = 0f
+        _webPageState.value = WebPageState.ERROR
+    }
+
+    fun reloadPage() {
+        _reloadTrigger.value += 1
+    }
+
+    fun goBack() {
+        _backTrigger.value += 1
+    }
+
+    fun goForward() {
+        _forwardTrigger.value += 1
+    }
+
     fun setPageState(state: WebPageState) {
         _webPageState.value = state
+
         when (state) {
             WebPageState.LOADING -> simulatePageLoad()
-            WebPageState.OFFLINE -> showToast("Simulating Offline Mode")
-            WebPageState.ERROR -> showToast("Simulating 404 / Connection Error")
+
+            WebPageState.OFFLINE ->
+                showToast("Simulating Offline Mode")
+
+            WebPageState.ERROR ->
+                showToast("Simulating 404 / Connection Error")
+
             WebPageState.EMPTY -> {
                 _activeTabUrl.value = ""
                 _searchQuery.value = ""
                 _activeTabTitle.value = "New Blank Tab"
             }
+
             WebPageState.NORMAL -> {
                 if (_activeTabUrl.value.isBlank()) {
                     _activeTabUrl.value = "https://app.uniswap.org"
@@ -317,36 +425,52 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun reloadPage() {
-        showToast("Reloading page...")
-        simulatePageLoad()
-    }
-
     fun toggleDesktopSite() {
         _isDesktopSite.update { !it }
-        showToast(if (_isDesktopSite.value) "Desktop site requested" else "Mobile site layout")
+        showToast(
+            if (_isDesktopSite.value) {
+                "Desktop site requested"
+            } else {
+                "Mobile site layout"
+            }
+        )
     }
 
     fun togglePrivacyShield() {
         _isPrivacyShieldActive.update { !it }
-        showToast(if (_isPrivacyShieldActive.value) "BeeShield Privacy Active" else "BeeShield Paused")
+        showToast(
+            if (_isPrivacyShieldActive.value) {
+                "BeeShield Privacy Active"
+            } else {
+                "BeeShield Paused"
+            }
+        )
     }
 
     fun toggleBookmarkActivePage() {
         val currentUrl = _activeTabUrl.value
         val currentTitle = _activeTabTitle.value
+
         if (_isBookmarked.value) {
-            _bookmarks.update { list -> list.filterNot { it.url == currentUrl } }
+            _bookmarks.update { list ->
+                list.filterNot { it.url == currentUrl }
+            }
+
             _isBookmarked.value = false
             showToast("Removed from Bookmarks")
         } else {
             val newItem = BookmarkItem(
                 id = System.currentTimeMillis().toString(),
                 title = if (currentTitle.isNotBlank()) currentTitle else "Saved Page",
-                url = if (currentUrl.isNotBlank()) currentUrl else "https://bee.browser/page",
+                url = if (currentUrl.isNotBlank()) {
+                    currentUrl
+                } else {
+                    "https://bee.browser/page"
+                },
                 time = "Just now",
                 folder = "Mobile Bookmarks"
             )
+
             _bookmarks.update { listOf(newItem) + it }
             _isBookmarked.value = true
             showToast("Bookmarked successfully!")
@@ -361,11 +485,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _tabs.update { list ->
             list.map { it.copy(isActive = (it.id == tabId)) }
         }
+
         val selectedTab = _tabs.value.find { it.id == tabId }
+
         selectedTab?.let {
             _activeTabUrl.value = it.url
             _searchQuery.value = it.url
             _activeTabTitle.value = it.title
+
             checkIfBookmarked(it.url)
             _webPageState.value = WebPageState.NORMAL
         }
@@ -376,9 +503,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             showToast("Cannot close the last tab")
             return
         }
+
         val newTabs = _tabs.value.filterNot { it.id == tabId }
         _tabs.value = newTabs
         _tabCount.value = newTabs.size
+
         if (!newTabs.any { it.isActive }) {
             val first = newTabs.first().copy(isActive = true)
             openTab(first.id)
@@ -387,6 +516,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun addNewTab() {
         val newId = System.currentTimeMillis().toString()
+
         val newTab = TabItem(
             id = newId,
             title = "New Tab",
@@ -395,19 +525,23 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             previewColor = androidx.compose.ui.graphics.Color(0xFF4285FF),
             isActive = true
         )
+
         _tabs.update { list ->
             list.map { it.copy(isActive = false) } + newTab
         }
+
         _tabCount.value = _tabs.value.size
         _activeTabTitle.value = "New Tab"
         _activeTabUrl.value = ""
         _searchQuery.value = ""
         _webPageState.value = WebPageState.EMPTY
+
         showToast("New tab opened (#${_tabCount.value})")
     }
 
     fun addSpeedDial(title: String, url: String) {
         if (title.isBlank() || url.isBlank()) return
+
         val newItem = SpeedDialItem(
             id = System.currentTimeMillis().toString(),
             title = title,
@@ -416,12 +550,16 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             badge = "Custom",
             color = androidx.compose.ui.graphics.Color(0xFF4285FF)
         )
+
         _speedDials.update { listOf(newItem) + it }
         showToast("Added $title to Speed Dial")
     }
 
     fun removeSpeedDial(id: String) {
-        _speedDials.update { list -> list.filterNot { it.id == id } }
+        _speedDials.update { list ->
+            list.filterNot { it.id == id }
+        }
+
         showToast("Shortcut removed")
     }
 
@@ -433,12 +571,16 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             time = "Just now",
             folder = "Saved"
         )
+
         _bookmarks.update { listOf(newItem) + it }
         showToast("Bookmarked: $title")
     }
 
     fun removeBookmark(id: String) {
-        _bookmarks.update { list -> list.filterNot { it.id == id } }
+        _bookmarks.update { list ->
+            list.filterNot { it.id == id }
+        }
+
         showToast("Bookmark deleted")
     }
 
