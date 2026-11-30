@@ -109,153 +109,149 @@ fun BrowserViewScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(snackbarHostState)
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
 
-        Box(
+        // Main browser layout.
+        // The page now occupies only the space between the toolbars.
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
 
-            when (webPageState) {
-                WebPageState.NORMAL,
-                WebPageState.LOADING -> {
+            // TOP ADDRESS BAR
+            LiquidGlassTopBar(
+                url = activeUrl,
+                searchEngine = searchEngine,
+                isLoading = isLoading,
+                progress = pageProgress,
+                isBookmarked = isBookmarked,
+                onQuerySubmit = {
+                    viewModel.submitSearch(it)
+                },
+                onEngineSelected = {
+                    viewModel.setSearchEngine(it)
+                },
+                onReload = {
+                    viewModel.reloadPage()
+                },
+                onBookmarkToggle = {
+                    viewModel.toggleBookmarkActivePage()
+                }
+            )
 
-                    RealWebViewContent(
-                        url = activeUrl,
-                        isDesktopSite = isDesktopSite,
-                        reloadTrigger = reloadTrigger,
-                        backTrigger = backTrigger,
-                        forwardTrigger = forwardTrigger,
-
-                        onPageStarted = {
-                            viewModel.onWebPageStarted()
-                        },
-
-                        onProgressChanged = { progress ->
-                            viewModel.onWebProgressChanged(progress)
-                        },
-
-                        onPageFinished = { pageUrl, title ->
-                            viewModel.onWebPageFinished(
-                                pageUrl,
-                                title
+            // TOP TOOLBAR
+            if (toolbarConfig.position == ToolbarPosition.TOP) {
+                AnimatedVisibility(
+                    visible = isToolbarVisible,
+                    enter = slideInVertically(
+                        initialOffsetY = { -it }
+                    ),
+                    exit = slideOutVertically(
+                        targetOffsetY = { -it }
+                    )
+                ) {
+                    LiquidGlassToolbar(
+                        config = toolbarConfig,
+                        tabCount = tabCount,
+                        isBookmarked = isBookmarked,
+                        onActionClick = { action ->
+                            handleToolbarAction(
+                                action = action,
+                                viewModel = viewModel,
+                                onGoHome = onGoHome,
+                                onOpenTabs = {
+                                    showTabSwitcherSheet = true
+                                },
+                                onOpenShare = {
+                                    showShareDialog = true
+                                },
+                                onOpenMenu = {
+                                    showMenuSheet = true
+                                },
+                                onOpenSettings = {
+                                    showCustomizerSheet = true
+                                },
+                                onOpenWallet = {
+                                    showWalletDialog = true
+                                },
+                                onOpenExtensions = {
+                                    showExtensionsDialog = true
+                                }
                             )
-                        },
-
-                        onPageError = {
-                            viewModel.onWebPageError()
-                        }
-                    )
-                }
-
-                WebPageState.OFFLINE -> {
-                    RenderOfflineStateView(
-                        onRetry = {
-                            viewModel.reloadPage()
-                        }
-                    )
-                }
-
-                WebPageState.ERROR -> {
-                    RenderErrorStateView(
-                        url = activeUrl,
-                        onReload = {
-                            viewModel.reloadPage()
-                        },
-                        onGoHome = onGoHome
-                    )
-                }
-
-                WebPageState.EMPTY -> {
-                    RenderEmptyPageStateView(
-                        searchEngineName = searchEngine.name,
-                        onSearch = {
-                            viewModel.submitSearch(it)
                         }
                     )
                 }
             }
 
-            Column(
-                modifier = Modifier.align(Alignment.TopCenter)
+            // WEB PAGE CONTENT AREA
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
-
-                LiquidGlassTopBar(
-                    url = activeUrl,
-                    searchEngine = searchEngine,
-                    isLoading = isLoading,
-                    progress = pageProgress,
-                    isBookmarked = isBookmarked,
-
-                    onQuerySubmit = {
-                        viewModel.submitSearch(it)
-                    },
-
-                    onEngineSelected = {
-                        viewModel.setSearchEngine(it)
-                    },
-
-                    onReload = {
-                        viewModel.reloadPage()
-                    },
-
-                    onBookmarkToggle = {
-                        viewModel.toggleBookmarkActivePage()
-                    }
-                )
-
-                if (toolbarConfig.position == ToolbarPosition.TOP) {
-
-                    AnimatedVisibility(
-                        visible = isToolbarVisible,
-                        enter = slideInVertically(
-                            initialOffsetY = { -it }
-                        ),
-                        exit = slideOutVertically(
-                            targetOffsetY = { -it }
-                        )
-                    ) {
-
-                        LiquidGlassToolbar(
-                            config = toolbarConfig,
-                            tabCount = tabCount,
-                            isBookmarked = isBookmarked,
-
-                            onActionClick = { action ->
-                                handleToolbarAction(
-                                    action = action,
-                                    viewModel = viewModel,
-                                    onGoHome = onGoHome,
-                                    onOpenTabs = {
-                                        showTabSwitcherSheet = true
-                                    },
-                                    onOpenShare = {
-                                        showShareDialog = true
-                                    },
-                                    onOpenMenu = {
-                                        showMenuSheet = true
-                                    },
-                                    onOpenSettings = {
-                                        showCustomizerSheet = true
-                                    },
-                                    onOpenWallet = {
-                                        showWalletDialog = true
-                                    },
-                                    onOpenExtensions = {
-                                        showExtensionsDialog = true
-                                    }
+                when (webPageState) {
+                    WebPageState.NORMAL,
+                    WebPageState.LOADING -> {
+                        RealWebViewContent(
+                            url = activeUrl,
+                            isDesktopSite = isDesktopSite,
+                            reloadTrigger = reloadTrigger,
+                            backTrigger = backTrigger,
+                            forwardTrigger = forwardTrigger,
+                            onPageStarted = {
+                                viewModel.onWebPageStarted()
+                            },
+                            onProgressChanged = { progress ->
+                                viewModel.onWebProgressChanged(progress)
+                            },
+                            onPageFinished = { pageUrl, title ->
+                                viewModel.onWebPageFinished(
+                                    pageUrl,
+                                    title
                                 )
+                            },
+                            onPageError = {
+                                viewModel.onWebPageError()
+                            }
+                        )
+                    }
+
+                    WebPageState.OFFLINE -> {
+                        RenderOfflineStateView(
+                            onRetry = {
+                                viewModel.reloadPage()
+                            }
+                        )
+                    }
+
+                    WebPageState.ERROR -> {
+                        RenderErrorStateView(
+                            url = activeUrl,
+                            onReload = {
+                                viewModel.reloadPage()
+                            },
+                            onGoHome = onGoHome
+                        )
+                    }
+
+                    WebPageState.EMPTY -> {
+                        RenderEmptyPageStateView(
+                            searchEngineName = searchEngine.name,
+                            onSearch = {
+                                viewModel.submitSearch(it)
                             }
                         )
                     }
                 }
             }
 
+            // BOTTOM TOOLBAR
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
-
                 AnimatedVisibility(
                     visible = isToolbarVisible,
                     enter = slideInVertically(
@@ -263,15 +259,12 @@ fun BrowserViewScreen(
                     ),
                     exit = slideOutVertically(
                         targetOffsetY = { it }
-                    ),
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    )
                 ) {
-
                     LiquidGlassToolbar(
                         config = toolbarConfig,
                         tabCount = tabCount,
                         isBookmarked = isBookmarked,
-
                         onActionClick = { action ->
                             handleToolbarAction(
                                 action = action,
@@ -303,6 +296,7 @@ fun BrowserViewScreen(
         }
     }
 
+    // TOOLBAR CUSTOMIZATION
     if (showCustomizerSheet) {
         ModalBottomSheet(
             onDismissRequest = {
@@ -354,6 +348,7 @@ fun BrowserViewScreen(
         }
     }
 
+    // TAB SWITCHER
     if (showTabSwitcherSheet) {
         ModalBottomSheet(
             onDismissRequest = {
@@ -365,16 +360,13 @@ fun BrowserViewScreen(
         ) {
             TabSwitcherSheet(
                 tabs = tabs,
-
                 onSelectTab = { id ->
                     viewModel.openTab(id)
                     showTabSwitcherSheet = false
                 },
-
                 onCloseTab = { id ->
                     viewModel.closeTab(id)
                 },
-
                 onNewTab = {
                     viewModel.addNewTab()
                     showTabSwitcherSheet = false
@@ -383,6 +375,7 @@ fun BrowserViewScreen(
         }
     }
 
+    // PAGE MENU
     if (showMenuSheet) {
         ModalBottomSheet(
             onDismissRequest = {
@@ -396,37 +389,30 @@ fun BrowserViewScreen(
                 isDesktopSite = isDesktopSite,
                 isPrivacyShieldActive = isPrivacyShieldActive,
                 currentState = webPageState,
-
                 onToggleDesktopSite = {
                     viewModel.toggleDesktopSite()
                 },
-
                 onTogglePrivacyShield = {
                     viewModel.togglePrivacyShield()
                 },
-
                 onSelectState = { state ->
                     viewModel.setPageState(state)
                     showMenuSheet = false
                 },
-
                 onFindInPage = {
                     showMenuSheet = false
                     viewModel.submitSearch("Find in page: Uniswap")
                 },
-
                 onTranslate = {
                     showMenuSheet = false
                     viewModel.submitSearch(
                         "Translating page to English..."
                     )
                 },
-
                 onShowPageInfo = {
                     showMenuSheet = false
                     showPageInfoDialog = true
                 },
-
                 onOpenToolbarCustomizer = {
                     showMenuSheet = false
                     showCustomizerSheet = true
@@ -435,6 +421,7 @@ fun BrowserViewScreen(
         }
     }
 
+    // SHARE DIALOG
     if (showShareDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -485,6 +472,7 @@ fun BrowserViewScreen(
         )
     }
 
+    // WALLET DIALOG
     if (showWalletDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -527,6 +515,7 @@ fun BrowserViewScreen(
         )
     }
 
+    // EXTENSIONS DIALOG
     if (showExtensionsDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -563,6 +552,7 @@ fun BrowserViewScreen(
         )
     }
 
+    // PAGE INFO DIALOG
     if (showPageInfoDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -639,7 +629,6 @@ private fun handleToolbarAction(
     onOpenExtensions: () -> Unit
 ) {
     when (action) {
-
         ToolbarActionEnum.BACK ->
             viewModel.goBack()
 
