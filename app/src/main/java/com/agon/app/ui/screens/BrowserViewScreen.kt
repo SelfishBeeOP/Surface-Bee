@@ -1,3 +1,4 @@
+// package com.agon.app.ui.screens
 package com.agon.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -110,8 +111,8 @@ fun BrowserViewScreen(
     val statusBarTop: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val toolbarHeightApprox: Dp = (toolbarConfig.toolbarSize.barPaddingVertical * 2 + 34).dp
-    val topBarHeightApprox: Dp = 68.dp
+    val toolbarHeightApprox: Dp = (toolbarConfig.toolbarSize.barPaddingVertical * 2 + 24).dp
+    val topBarHeightApprox: Dp = 56.dp
 
     val topGlassInset: Dp = statusBarTop + topBarHeightApprox +
         if (toolbarConfig.position == ToolbarPosition.TOP && isToolbarVisible) toolbarHeightApprox else 0.dp
@@ -119,7 +120,7 @@ fun BrowserViewScreen(
     val bottomGlassInset: Dp = navBarBottom +
         if (toolbarConfig.position == ToolbarPosition.BOTTOM && isToolbarVisible) toolbarHeightApprox else 0.dp
 
-    val scrollContentPadding = PaddingValues(
+    val stateViewPadding = PaddingValues(
         top = topGlassInset + 8.dp,
         bottom = bottomGlassInset + 12.dp
     )
@@ -141,8 +142,7 @@ fun BrowserViewScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
 
-        // Full-bleed floating glass container:
-        // Web content scrolls underneath top & bottom glass bars while respecting safe padding.
+        // Full-bleed underlying web content so pages scroll underneath floating glass bars.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -151,11 +151,8 @@ fun BrowserViewScreen(
                     end = innerPadding.calculateRightPadding(LayoutDirection.Ltr)
                 )
         ) {
-            // 1. UNDERLYING WEB / STATE CONTENT AREA
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(scrollContentPadding)
+                modifier = Modifier.fillMaxSize()
             ) {
                 when (webPageState) {
                     WebPageState.NORMAL,
@@ -186,6 +183,7 @@ fun BrowserViewScreen(
 
                     WebPageState.OFFLINE -> {
                         RenderOfflineStateView(
+                            contentPadding = stateViewPadding,
                             onRetry = {
                                 viewModel.reloadPage()
                             }
@@ -195,6 +193,7 @@ fun BrowserViewScreen(
                     WebPageState.ERROR -> {
                         RenderErrorStateView(
                             url = activeUrl,
+                            contentPadding = stateViewPadding,
                             onReload = {
                                 viewModel.reloadPage()
                             },
@@ -205,6 +204,7 @@ fun BrowserViewScreen(
                     WebPageState.EMPTY -> {
                         RenderEmptyPageStateView(
                             searchEngineName = searchEngine.name,
+                            contentPadding = stateViewPadding,
                             onSearch = {
                                 viewModel.submitSearch(it)
                             }
@@ -213,7 +213,7 @@ fun BrowserViewScreen(
                 }
             }
 
-            // 2. FLOATING TOP STACK (ADDRESS BAR + OPTIONAL TOP TOOLBAR)
+            // FLOATING TOP STACK
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -284,7 +284,7 @@ fun BrowserViewScreen(
                 }
             }
 
-            // 3. FLOATING BOTTOM TOOLBAR
+            // FLOATING BOTTOM TOOLBAR
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
                 Box(
                     modifier = Modifier
@@ -337,7 +337,6 @@ fun BrowserViewScreen(
         }
     }
 
-    // TOOLBAR CUSTOMIZATION
     if (showCustomizerSheet) {
         ModalBottomSheet(
             onDismissRequest = {
@@ -389,7 +388,6 @@ fun BrowserViewScreen(
         }
     }
 
-    // TAB SWITCHER
     if (showTabSwitcherSheet) {
         ModalBottomSheet(
             onDismissRequest = {
@@ -416,7 +414,6 @@ fun BrowserViewScreen(
         }
     }
 
-    // PAGE MENU
     if (showMenuSheet) {
         ModalBottomSheet(
             onDismissRequest = {
@@ -462,7 +459,6 @@ fun BrowserViewScreen(
         }
     }
 
-    // SHARE DIALOG
     if (showShareDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -513,7 +509,6 @@ fun BrowserViewScreen(
         )
     }
 
-    // WALLET DIALOG
     if (showWalletDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -556,7 +551,6 @@ fun BrowserViewScreen(
         )
     }
 
-    // EXTENSIONS DIALOG
     if (showExtensionsDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -593,7 +587,6 @@ fun BrowserViewScreen(
         )
     }
 
-    // PAGE INFO DIALOG
     if (showPageInfoDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -713,10 +706,13 @@ private fun handleToolbarAction(
 
 @Composable
 private fun RenderOfflineStateView(
+    contentPadding: PaddingValues,
     onRetry: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -793,11 +789,14 @@ private fun RenderOfflineStateView(
 @Composable
 private fun RenderErrorStateView(
     url: String,
+    contentPadding: PaddingValues,
     onReload: () -> Unit,
     onGoHome: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -890,10 +889,13 @@ private fun RenderErrorStateView(
 @Composable
 private fun RenderEmptyPageStateView(
     searchEngineName: String,
+    contentPadding: PaddingValues,
     onSearch: (String) -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Column(
