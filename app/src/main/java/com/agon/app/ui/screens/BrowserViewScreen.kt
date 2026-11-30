@@ -1,3 +1,4 @@
+
 package com.agon.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,10 +91,8 @@ fun BrowserViewScreen(
     val toastMessage by viewModel.toastMessage.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
 
     var isToolbarVisible by remember { mutableStateOf(true) }
-
     var showTabSwitcherSheet by remember { mutableStateOf(false) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showCustomizerSheet by remember { mutableStateOf(false) }
@@ -117,20 +117,15 @@ fun BrowserViewScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Main Rendered Viewport Content according to state
+            // Real WebView replaces the previous mock webpage.
+            // Keep it composed while loading so navigation is not interrupted.
             when (webPageState) {
-                WebPageState.NORMAL -> {
-                    RenderNormalWebPageContent(
-                        url = activeUrl,
-                        title = activeTitle,
-                        isDesktopSite = isDesktopSite,
-                        listState = listState,
-                        onNavigateUrl = { viewModel.submitSearch(it) }
-                    )
-                }
-
+                WebPageState.NORMAL,
                 WebPageState.LOADING -> {
-                    RenderLoadingStateView()
+                    RealWebViewContent(
+                        url = activeUrl,
+                        isDesktopSite = isDesktopSite
+                    )
                 }
 
                 WebPageState.OFFLINE -> {
@@ -155,7 +150,6 @@ fun BrowserViewScreen(
                 }
             }
 
-            // Top Floating Liquid Glass Address Bar
             Column(modifier = Modifier.align(Alignment.TopCenter)) {
                 LiquidGlassTopBar(
                     url = activeUrl,
@@ -166,10 +160,11 @@ fun BrowserViewScreen(
                     onQuerySubmit = { viewModel.submitSearch(it) },
                     onEngineSelected = { viewModel.setSearchEngine(it) },
                     onReload = { viewModel.reloadPage() },
-                    onBookmarkToggle = { viewModel.toggleBookmarkActivePage() }
+                    onBookmarkToggle = {
+                        viewModel.toggleBookmarkActivePage()
+                    }
                 )
 
-                // If Toolbar Position is TOP, render floating toolbar right below top address bar!
                 if (toolbarConfig.position == ToolbarPosition.TOP) {
                     AnimatedVisibility(
                         visible = isToolbarVisible,
@@ -185,12 +180,24 @@ fun BrowserViewScreen(
                                     action = action,
                                     viewModel = viewModel,
                                     onGoHome = onGoHome,
-                                    onOpenTabs = { showTabSwitcherSheet = true },
-                                    onOpenShare = { showShareDialog = true },
-                                    onOpenMenu = { showMenuSheet = true },
-                                    onOpenSettings = { showCustomizerSheet = true },
-                                    onOpenWallet = { showWalletDialog = true },
-                                    onOpenExtensions = { showExtensionsDialog = true }
+                                    onOpenTabs = {
+                                        showTabSwitcherSheet = true
+                                    },
+                                    onOpenShare = {
+                                        showShareDialog = true
+                                    },
+                                    onOpenMenu = {
+                                        showMenuSheet = true
+                                    },
+                                    onOpenSettings = {
+                                        showCustomizerSheet = true
+                                    },
+                                    onOpenWallet = {
+                                        showWalletDialog = true
+                                    },
+                                    onOpenExtensions = {
+                                        showExtensionsDialog = true
+                                    }
                                 )
                             }
                         )
@@ -198,7 +205,6 @@ fun BrowserViewScreen(
                 }
             }
 
-            // If Toolbar Position is BOTTOM, render floating toolbar at bottom of screen!
             if (toolbarConfig.position == ToolbarPosition.BOTTOM) {
                 AnimatedVisibility(
                     visible = isToolbarVisible,
@@ -215,12 +221,24 @@ fun BrowserViewScreen(
                                 action = action,
                                 viewModel = viewModel,
                                 onGoHome = onGoHome,
-                                onOpenTabs = { showTabSwitcherSheet = true },
-                                onOpenShare = { showShareDialog = true },
-                                onOpenMenu = { showMenuSheet = true },
-                                onOpenSettings = { showCustomizerSheet = true },
-                                onOpenWallet = { showWalletDialog = true },
-                                onOpenExtensions = { showExtensionsDialog = true }
+                                onOpenTabs = {
+                                    showTabSwitcherSheet = true
+                                },
+                                onOpenShare = {
+                                    showShareDialog = true
+                                },
+                                onOpenMenu = {
+                                    showMenuSheet = true
+                                },
+                                onOpenSettings = {
+                                    showCustomizerSheet = true
+                                },
+                                onOpenWallet = {
+                                    showWalletDialog = true
+                                },
+                                onOpenExtensions = {
+                                    showExtensionsDialog = true
+                                }
                             )
                         }
                     )
@@ -229,11 +247,12 @@ fun BrowserViewScreen(
         }
     }
 
-    // Dedicated Toolbar Customization Center Modal Sheet
     if (showCustomizerSheet) {
         ModalBottomSheet(
             onDismissRequest = { showCustomizerSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             ToolbarCustomizationSheet(
                 config = toolbarConfig,
@@ -241,23 +260,30 @@ fun BrowserViewScreen(
                 onOpacityChange = { viewModel.setToolbarOpacity(it) },
                 onBlurChange = { viewModel.setToolbarBlur(it) },
                 onTintChange = { viewModel.setToolbarTint(it) },
-                onCornerRadiusChange = { viewModel.setToolbarCornerRadius(it) },
+                onCornerRadiusChange = {
+                    viewModel.setToolbarCornerRadius(it)
+                },
                 onSizeChange = { viewModel.setToolbarSize(it) },
-                onIconSpacingChange = { viewModel.setToolbarIconSpacing(it) },
+                onIconSpacingChange = {
+                    viewModel.setToolbarIconSpacing(it)
+                },
                 onMoveActionLeft = { viewModel.moveActionLeft(it) },
                 onMoveActionRight = { viewModel.moveActionRight(it) },
                 onAddAction = { viewModel.addActionToToolbar(it) },
                 onRemoveAction = { viewModel.removeActionFromToolbar(it) },
-                onResetDefaults = { viewModel.resetToolbarToDefaults() }
+                onResetDefaults = {
+                    viewModel.resetToolbarToDefaults()
+                }
             )
         }
     }
 
-    // Tab Switcher Modal Sheet
     if (showTabSwitcherSheet) {
         ModalBottomSheet(
             onDismissRequest = { showTabSwitcherSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             TabSwitcherSheet(
                 tabs = tabs,
@@ -265,7 +291,9 @@ fun BrowserViewScreen(
                     viewModel.openTab(id)
                     showTabSwitcherSheet = false
                 },
-                onCloseTab = { id -> viewModel.closeTab(id) },
+                onCloseTab = { id ->
+                    viewModel.closeTab(id)
+                },
                 onNewTab = {
                     viewModel.addNewTab()
                     showTabSwitcherSheet = false
@@ -274,18 +302,23 @@ fun BrowserViewScreen(
         }
     }
 
-    // Three-Dot Glass Page Menu Sheet
     if (showMenuSheet) {
         ModalBottomSheet(
             onDismissRequest = { showMenuSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             PageMenuGlassSheet(
                 isDesktopSite = isDesktopSite,
                 isPrivacyShieldActive = isPrivacyShieldActive,
                 currentState = webPageState,
-                onToggleDesktopSite = { viewModel.toggleDesktopSite() },
-                onTogglePrivacyShield = { viewModel.togglePrivacyShield() },
+                onToggleDesktopSite = {
+                    viewModel.toggleDesktopSite()
+                },
+                onTogglePrivacyShield = {
+                    viewModel.togglePrivacyShield()
+                },
                 onSelectState = { state ->
                     viewModel.setPageState(state)
                     showMenuSheet = false
@@ -296,7 +329,9 @@ fun BrowserViewScreen(
                 },
                 onTranslate = {
                     showMenuSheet = false
-                    viewModel.submitSearch("Translating page to English...")
+                    viewModel.submitSearch(
+                        "Translating page to English..."
+                    )
                 },
                 onShowPageInfo = {
                     showMenuSheet = false
@@ -310,17 +345,26 @@ fun BrowserViewScreen(
         }
     }
 
-    // Share Dialog
     if (showShareDialog) {
         AlertDialog(
             onDismissRequest = { showShareDialog = false },
             title = { Text("Share Page Link") },
             text = {
                 Column {
-                    Text(text = activeTitle, fontWeight = FontWeight.Bold)
-                    Text(text = activeUrl, fontSize = 12.sp, color = ElectricBlue)
+                    Text(
+                        text = activeTitle,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = activeUrl,
+                        fontSize = 12.sp,
+                        color = ElectricBlue
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Share to X, Telegram, WhatsApp, or Copy Link to Clipboard.", fontSize = 12.sp)
+                    Text(
+                        "Share to X, Telegram, WhatsApp, or Copy Link to Clipboard.",
+                        fontSize = 12.sp
+                    )
                 }
             },
             confirmButton = {
@@ -336,17 +380,27 @@ fun BrowserViewScreen(
         )
     }
 
-    // Web3 Wallet Dialog
     if (showWalletDialog) {
         AlertDialog(
             onDismissRequest = { showWalletDialog = false },
             title = { Text("BeeBrowser Web3 Wallet") },
             text = {
                 Column {
-                    Text("Address: 0x71C...3B92", fontWeight = FontWeight.Bold, color = ElectricBlue)
+                    Text(
+                        "Address: 0x71C...3B92",
+                        fontWeight = FontWeight.Bold,
+                        color = ElectricBlue
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Connected to Ethereum Mainnet (Chain ID 1)", fontSize = 12.sp)
-                    Text("Provider status: Active injection", fontSize = 12.sp, color = Web3Green)
+                    Text(
+                        "Connected to Ethereum Mainnet (Chain ID 1)",
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "Provider status: Active injection",
+                        fontSize = 12.sp,
+                        color = Web3Green
+                    )
                 }
             },
             confirmButton = {
@@ -357,16 +411,24 @@ fun BrowserViewScreen(
         )
     }
 
-    // Extensions Dialog
     if (showExtensionsDialog) {
         AlertDialog(
             onDismissRequest = { showExtensionsDialog = false },
             title = { Text("BeeBrowser Extensions") },
             text = {
                 Column {
-                    Text("• BeeShield AdBlocker (v2.4 - Enabled)", fontSize = 13.sp)
-                    Text("• Web3 Provider Injection (v1.8 - Enabled)", fontSize = 13.sp)
-                    Text("• IPFS Resolver (v0.9 - Active)", fontSize = 13.sp)
+                    Text(
+                        "• BeeShield AdBlocker (v2.4 - Enabled)",
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        "• Web3 Provider Injection (v1.8 - Enabled)",
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        "• IPFS Resolver (v0.9 - Active)",
+                        fontSize = 13.sp
+                    )
                 }
             },
             confirmButton = {
@@ -377,7 +439,6 @@ fun BrowserViewScreen(
         )
     }
 
-    // Page Info Security Dialog
     if (showPageInfoDialog) {
         AlertDialog(
             onDismissRequest = { showPageInfoDialog = false },
@@ -385,16 +446,27 @@ fun BrowserViewScreen(
             text = {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = SecureLockGreen)
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = SecureLockGreen
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Connection is Secure", fontWeight = FontWeight.Bold)
+                        Text(
+                            "Connection is Secure",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Issuer: BeeShield Global Authority", fontSize = 12.sp)
                     Text("Protocol: TLS 1.3, AES_256_GCM", fontSize = 12.sp)
                     Text("Cookies: 3 First-Party, 0 Third-Party", fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("BeeShield has blocked 14 trackers on this site.", fontSize = 11.sp, color = SoftCyan)
+                    Text(
+                        "BeeShield has blocked 14 trackers on this site.",
+                        fontSize = 11.sp,
+                        color = SoftCyan
+                    )
                 }
             },
             confirmButton = {
@@ -424,8 +496,10 @@ private fun handleToolbarAction(
         ToolbarActionEnum.HOME -> onGoHome()
         ToolbarActionEnum.NEW_TAB -> viewModel.addNewTab()
         ToolbarActionEnum.TABS -> onOpenTabs()
-        ToolbarActionEnum.BOOKMARK -> viewModel.toggleBookmarkActivePage()
-        ToolbarActionEnum.DOWNLOADS -> viewModel.showToast("Opening Downloads Manager...")
+        ToolbarActionEnum.BOOKMARK ->
+            viewModel.toggleBookmarkActivePage()
+        ToolbarActionEnum.DOWNLOADS ->
+            viewModel.showToast("Opening Downloads Manager...")
         ToolbarActionEnum.SHARE -> onOpenShare()
         ToolbarActionEnum.EXTENSIONS -> onOpenExtensions()
         ToolbarActionEnum.WALLET -> onOpenWallet()
@@ -435,225 +509,29 @@ private fun handleToolbarAction(
 }
 
 @Composable
-private fun RenderNormalWebPageContent(
-    url: String,
-    title: String,
-    isDesktopSite: Boolean,
-    listState: androidx.compose.foundation.lazy.LazyListState,
-    onNavigateUrl: (String) -> Unit
+private fun MetricItem(
+    label: String,
+    value: String
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(72.dp)) // Clearance for floating top glass bar
-        }
-
-        // Webpage Header Banner
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(ElectricBlue),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("🦄", fontSize = 22.sp)
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = null,
-                                    tint = SecureLockGreen,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = url,
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Text(
-                        text = "Swap, earn, and build on the leading decentralized crypto trading protocol on Ethereum and Layer 2 chains.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 18.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(ElectricBlue)
-                                .clickable { onNavigateUrl("https://app.uniswap.org/#/swap") }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Text("Launch App", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                                .clickable { onNavigateUrl("https://docs.uniswap.org") }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Text("Developer Docs", color = SoftCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Live Protocol Metrics Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Protocol Analytics (Live)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        MetricItem("24h Volume", "$1.42 Billion")
-                        MetricItem("Total TVL", "$4.80 Billion")
-                        MetricItem("Supported Chains", "11 Networks")
-                    }
-                }
-            }
-        }
-
-        // Trending Web3 Pools / Feed
-        item {
-            Text(
-                text = "Trending Liquidity Pools",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-
-        items(4) { index ->
-            val pairs = listOf("ETH / USDC (0.05%)", "WBTC / ETH (0.3%)", "UNI / ETH (1.0%)", "ARB / ETH (0.05%)")
-            val tvls = listOf("$284M", "$192M", "$88M", "$64M")
-            val aprs = listOf("18.4% APR", "12.1% APR", "24.6% APR", "15.8% APR")
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.TrendingUp,
-                        contentDescription = null,
-                        tint = Web3Green,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(pairs[index], fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("TVL: ${tvls[index]}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-
-                Text(aprs[index], fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Web3Green)
-            }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(84.dp)) // Clearance for floating bottom glass toolbar
-        }
-    }
-}
-
-@Composable
-private fun MetricItem(label: String, value: String) {
     Column {
-        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ElectricBlue)
+        Text(
+            label,
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            value,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = ElectricBlue
+        )
     }
 }
 
 @Composable
-private fun RenderLoadingStateView() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            modifier = Modifier
-                .padding(32.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CircularProgressIndicator(color = ElectricBlue, modifier = Modifier.size(48.dp))
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("BeeBrowser Loading...", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text("Establishing secure connection to web server", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RenderOfflineStateView(onRetry: () -> Unit) {
+private fun RenderOfflineStateView(
+    onRetry: () -> Unit
+) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -663,7 +541,9 @@ private fun RenderOfflineStateView(onRetry: () -> Unit) {
                 .padding(24.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -685,8 +565,15 @@ private fun RenderOfflineStateView(onRetry: () -> Unit) {
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("No Internet Connection", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+
+                Text(
+                    "No Internet Connection",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+
                 Spacer(modifier = Modifier.height(6.dp))
+
                 Text(
                     "Check your mobile data or Wi-Fi settings and try again.",
                     fontSize = 12.sp,
@@ -703,7 +590,12 @@ private fun RenderOfflineStateView(onRetry: () -> Unit) {
                         .clickable { onRetry() }
                         .padding(horizontal = 24.dp, vertical = 12.dp)
                 ) {
-                    Text("Retry Connection", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "Retry Connection",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
                 }
             }
         }
@@ -725,7 +617,9 @@ private fun RenderErrorStateView(
                 .padding(24.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -739,8 +633,15 @@ private fun RenderErrorStateView(
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("This site can't be reached", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+
+                Text(
+                    "This site can't be reached",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+
                 Spacer(modifier = Modifier.height(6.dp))
+
                 Text(
                     "ERR_NAME_NOT_RESOLVED: Server DNS address could not be found for $url",
                     fontSize = 12.sp,
@@ -758,7 +659,12 @@ private fun RenderErrorStateView(
                             .clickable { onReload() }
                             .padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
-                        Text("Reload", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            "Reload",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
                     }
 
                     Spacer(modifier = Modifier.width(12.dp))
@@ -770,7 +676,12 @@ private fun RenderErrorStateView(
                             .clickable { onGoHome() }
                             .padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
-                        Text("Return Home", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            "Return Home",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
@@ -792,19 +703,35 @@ private fun RenderEmptyPageStateView(
             modifier = Modifier.padding(24.dp)
         ) {
             Text("🐝", fontSize = 48.sp)
+
             Spacer(modifier = Modifier.height(12.dp))
-            Text("BeeBrowser New Tab", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+
+            Text(
+                "BeeBrowser New Tab",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+
             Spacer(modifier = Modifier.height(6.dp))
-            Text("Type address or search with $searchEngineName above", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            Text(
+                "Type address or search with $searchEngineName above",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onSearch("https://github.com/trending") }
+                        .clickable {
+                            onSearch("https://github.com/trending")
+                        }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text("GitHub Trending", fontSize = 12.sp)
@@ -814,7 +741,9 @@ private fun RenderEmptyPageStateView(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onSearch("https://app.uniswap.org") }
+                        .clickable {
+                            onSearch("https://app.uniswap.org")
+                        }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text("Uniswap V3", fontSize = 12.sp)
@@ -824,7 +753,9 @@ private fun RenderEmptyPageStateView(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onSearch("https://news.ycombinator.com") }
+                        .clickable {
+                            onSearch("https://news.ycombinator.com")
+                        }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text("Hacker News", fontSize = 12.sp)
