@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agon.app.data.ToolbarActionEnum
@@ -146,13 +147,15 @@ fun BrowserViewScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    start = innerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                    end = innerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+                    start = innerPadding.calculateLeftPadding(LayoutDirection.Ltr),
+                    end = innerPadding.calculateRightPadding(LayoutDirection.Ltr)
                 )
         ) {
             // 1. UNDERLYING WEB / STATE CONTENT AREA
             Box(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(scrollContentPadding)
             ) {
                 when (webPageState) {
                     WebPageState.NORMAL,
@@ -163,7 +166,6 @@ fun BrowserViewScreen(
                             reloadTrigger = reloadTrigger,
                             backTrigger = backTrigger,
                             forwardTrigger = forwardTrigger,
-                            contentPadding = scrollContentPadding,
                             onPageStarted = {
                                 viewModel.onWebPageStarted()
                             },
@@ -184,7 +186,6 @@ fun BrowserViewScreen(
 
                     WebPageState.OFFLINE -> {
                         RenderOfflineStateView(
-                            contentPadding = scrollContentPadding,
                             onRetry = {
                                 viewModel.reloadPage()
                             }
@@ -194,7 +195,6 @@ fun BrowserViewScreen(
                     WebPageState.ERROR -> {
                         RenderErrorStateView(
                             url = activeUrl,
-                            contentPadding = scrollContentPadding,
                             onReload = {
                                 viewModel.reloadPage()
                             },
@@ -205,7 +205,6 @@ fun BrowserViewScreen(
                     WebPageState.EMPTY -> {
                         RenderEmptyPageStateView(
                             searchEngineName = searchEngine.name,
-                            contentPadding = scrollContentPadding,
                             onSearch = {
                                 viewModel.submitSearch(it)
                             }
@@ -714,13 +713,10 @@ private fun handleToolbarAction(
 
 @Composable
 private fun RenderOfflineStateView(
-    contentPadding: PaddingValues,
     onRetry: () -> Unit
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -797,14 +793,11 @@ private fun RenderOfflineStateView(
 @Composable
 private fun RenderErrorStateView(
     url: String,
-    contentPadding: PaddingValues,
     onReload: () -> Unit,
     onGoHome: () -> Unit
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -897,13 +890,10 @@ private fun RenderErrorStateView(
 @Composable
 private fun RenderEmptyPageStateView(
     searchEngineName: String,
-    contentPadding: PaddingValues,
     onSearch: (String) -> Unit
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(
