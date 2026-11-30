@@ -30,10 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.agon.app.data.BookmarkItem
 import com.agon.app.data.RecentVisitedItem
 import com.agon.app.ui.components.*
-import com.agon.app.ui.theme.ElectricBlue
-import com.agon.app.ui.theme.SoftCyan
-import com.agon.app.ui.theme.ThemeMode
-import com.agon.app.ui.theme.Web3Green
+import com.agon.app.ui.theme.*
 import com.agon.app.viewmodel.BrowserViewModel
 
 private data class HomePalette(
@@ -41,13 +38,11 @@ private data class HomePalette(
     val bgTop: Color,
     val bgMid: Color,
     val bgBottom: Color,
-    val bgDeep: Color,
     val surfaceCard: Color,
     val surfaceElevated: Color,
     val sheetBg: Color,
-    val bottomBarGlass: Color,
-    val emeraldAccent: Color,
-    val emeraldBright: Color,
+    val accentPrimary: Color,
+    val accentSecondary: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val subtleBorder: Color
@@ -57,39 +52,44 @@ private fun getHomePalette(isDark: Boolean): HomePalette {
     return if (isDark) {
         HomePalette(
             isDark = true,
-            bgTop = Color(0xFF172126),
-            bgMid = Color(0xFF0E1418),
-            bgBottom = Color(0xFF080B0E),
-            bgDeep = Color(0xFF050709),
-            surfaceCard = Color(0xFF151C21),
-            surfaceElevated = Color(0xFF1D262D),
-            sheetBg = Color(0xFF11171B),
-            bottomBarGlass = Color(0xFF0F241F).copy(alpha = 0.88f),
-            emeraldAccent = Color(0xFF10B981),
-            emeraldBright = Color(0xFF34D399),
-            textPrimary = Color(0xFFF3F6F8),
-            textSecondary = Color(0xFF94A3B8),
-            subtleBorder = Color.White.copy(alpha = 0.08f)
+            bgTop = Color(0xFF131B2E),
+            bgMid = Color(0xFF0B0F17),
+            bgBottom = Color(0xFF070A10),
+            surfaceCard = Color(0xFF151C28),
+            surfaceElevated = Color(0xFF1C2635),
+            sheetBg = Color(0xFF111722),
+            accentPrimary = ElectricBlueLight,
+            accentSecondary = SoftCyan,
+            textPrimary = DarkTextPrimary,
+            textSecondary = DarkTextSecondary,
+            subtleBorder = Color.White.copy(alpha = 0.10f)
         )
     } else {
         HomePalette(
             isDark = false,
-            bgTop = Color(0xFFEAF6F1),
-            bgMid = Color(0xFFF4F9F7),
+            bgTop = Color(0xFFE4ECFA),
+            bgMid = Color(0xFFF2F6FC),
             bgBottom = Color(0xFFFFFFFF),
-            bgDeep = Color(0xFFF8FAFC),
             surfaceCard = Color(0xFFFFFFFF),
             surfaceElevated = Color(0xFFF1F5F9),
             sheetBg = Color(0xFFFFFFFF),
-            bottomBarGlass = Color(0xFFF6FAF8).copy(alpha = 0.92f),
-            emeraldAccent = Color(0xFF059669),
-            emeraldBright = Color(0xFF059669),
-            textPrimary = Color(0xFF0F172A),
-            textSecondary = Color(0xFF475569),
+            accentPrimary = ElectricBlue,
+            accentSecondary = Color(0xFF0284C7),
+            textPrimary = LightTextPrimary,
+            textSecondary = LightTextSecondary,
             subtleBorder = Color(0xFF0F172A).copy(alpha = 0.08f)
         )
     }
 }
+
+private data class MarketTicker(
+    val symbol: String,
+    val name: String,
+    val price: String,
+    val change: String,
+    val isPositive: Boolean,
+    val searchQuery: String
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,16 +118,35 @@ fun HomeScreen(
     val tabs by viewModel.tabs.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
 
-    var showQuickSettings by remember { mutableStateOf(false) }
+    // Logged-in / Profile Name (User can customize directly from Profile dialog)
+    var userName by remember { mutableStateOf("Techie") }
+    var tempUserName by remember { mutableStateOf("Techie") }
+
+    // Custom Canvas Widget Toggles (Default clean/blank canvas; user turns on what they want)
+    var showCanvasSpeedDial by remember { mutableStateOf(false) }
+    var showCanvasHistory by remember { mutableStateOf(false) }
+    var showCanvasMarket by remember { mutableStateOf(false) }
+    var showCanvasBookmarks by remember { mutableStateOf(false) }
+    var showCanvasWeb3 by remember { mutableStateOf(false) }
+
+    var showWidgetCustomizer by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showAddDial by remember { mutableStateOf(false) }
     var showProfile by remember { mutableStateOf(false) }
     var showTabs by remember { mutableStateOf(false) }
-    var showBookmarks by remember { mutableStateOf(false) }
-    var showHistory by remember { mutableStateOf(false) }
-    var isMusicPlaying by remember { mutableStateOf(false) }
+    var showBookmarksSheet by remember { mutableStateOf(false) }
+    var showHistorySheet by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf("") }
     var newUrl by remember { mutableStateOf("") }
+
+    val marketWatchList = remember {
+        listOf(
+            MarketTicker("BTC", "Bitcoin", "$96,420", "+2.45%", true, "https://www.tradingview.com/symbols/BTCUSDT/"),
+            MarketTicker("ETH", "Ethereum", "$3,410", "+1.82%", true, "https://www.tradingview.com/symbols/ETHUSDT/"),
+            MarketTicker("NVDA", "NVIDIA", "$142.60", "-0.64%", false, "https://www.tradingview.com/symbols/NASDAQ-NVDA/"),
+            MarketTicker("AAPL", "Apple", "$234.15", "+0.95%", true, "https://www.tradingview.com/symbols/NASDAQ-AAPL/")
+        )
+    }
 
     val snackbar = remember { SnackbarHostState() }
 
@@ -142,8 +161,7 @@ fun HomeScreen(
         colors = listOf(
             palette.bgTop,
             palette.bgMid,
-            palette.bgBottom,
-            palette.bgDeep
+            palette.bgBottom
         )
     )
 
@@ -151,7 +169,8 @@ fun HomeScreen(
         containerColor = palette.bgBottom,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            AdaptiveBottomBar(
+            LiquidFrostedBottomBar(
+                isDark = isDark,
                 palette = palette,
                 onHome = {},
                 onSearch = {
@@ -173,14 +192,14 @@ fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 32.dp
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = 6.dp,
+                    bottom = 28.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Top Header: Avatar + Translucent Filter Button
+                // 1. Top Bar: Man/Profile Icon (Left) & Settings Icon (Right) - Moved higher up
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -189,423 +208,246 @@ fun HomeScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(palette.surfaceElevated)
-                                .border(1.5.dp, palette.emeraldAccent.copy(alpha = 0.55f), CircleShape)
-                                .clickable { showProfile = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "TB",
-                                color = palette.emeraldBright,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (palette.isDark) Color.White.copy(alpha = 0.08f)
                                     else Color.Black.copy(alpha = 0.05f)
                                 )
                                 .border(1.dp, palette.subtleBorder, CircleShape)
-                                .clickable { showQuickSettings = true },
+                                .clickable {
+                                    tempUserName = userName
+                                    showProfile = true
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Tune,
-                                contentDescription = "Quick Settings",
+                                imageVector = Icons.Outlined.Person,
+                                contentDescription = "Profile",
                                 tint = palette.textPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
-                }
 
-                // Hero Headline
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "Hi Techie!",
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.textPrimary.copy(alpha = 0.94f),
-                            letterSpacing = (-0.5).sp
-                        )
-                        Text(
-                            text = "Check The Breaking",
-                            fontSize = 31.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.textPrimary.copy(alpha = 0.62f),
-                            letterSpacing = (-0.5).sp
-                        )
-                        Text(
-                            text = "News Today...",
-                            fontSize = 31.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.textPrimary.copy(alpha = 0.40f),
-                            letterSpacing = (-0.5).sp
-                        )
-                    }
-                }
-
-                // Glass Search Bar
-                item {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .shadow(if (palette.isDark) 12.dp else 4.dp, RoundedCornerShape(28.dp))
-                            .border(
-                                1.dp,
-                                palette.subtleBorder,
-                                RoundedCornerShape(28.dp)
-                            ),
-                        shape = RoundedCornerShape(28.dp),
-                        color = palette.surfaceCard.copy(alpha = 0.95f)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Quick Day/Night Theme Toggle Pill
                             Box(
                                 modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.emeraldAccent.copy(alpha = 0.12f))
-                                    .clickable {
-                                        viewModel.setSearchEngine(searchEngine)
-                                        viewModel.submitSearch(
-                                            searchQuery.ifBlank { "https://www.google.com" }
-                                        )
-                                        onNavigateBrowserView()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "G",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = palette.emeraldBright
-                                )
-                            }
-
-                            Spacer(Modifier.width(10.dp))
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { onNavigateBrowserView() },
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "Search or enter an address",
-                                        fontSize = 14.sp,
-                                        color = palette.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                } else {
-                                    Text(
-                                        text = searchQuery,
-                                        fontSize = 14.sp,
-                                        color = palette.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    viewModel.submitSearch("Google Lens")
-                                    onNavigateBrowserView()
-                                },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.CenterFocusWeak,
-                                    contentDescription = "Visual Search",
-                                    tint = palette.textSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    viewModel.submitSearch("Voice Search")
-                                    onNavigateBrowserView()
-                                },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Mic,
-                                    contentDescription = "Voice Search",
-                                    tint = palette.emeraldBright,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 3-Column Feature Cards (Music, Club Score & Win, Image Search)
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // 1. Music Card
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(154.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        if (palette.isDark) listOf(Color(0xFF3B1347), Color(0xFF14071A))
-                                        else listOf(Color(0xFFF5D0FE), Color(0xFFFAE8FF))
-                                    )
-                                )
-                                .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
-                                .clickable {
-                                    viewModel.submitSearch("Music")
-                                    onNavigateBrowserView()
-                                }
-                                .padding(11.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.align(Alignment.TopStart)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = if (palette.isDark) Color(0xFFE879F9) else Color(0xFFA21CAF),
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    "Music",
-                                    color = palette.textPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-
-                            Column(modifier = Modifier.align(Alignment.BottomStart)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (palette.isDark) Color.White.copy(alpha = 0.16f)
-                                            else Color.Black.copy(alpha = 0.08f)
-                                        )
-                                        .clickable { isMusicPlaying = !isMusicPlaying },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isMusicPlaying) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                        contentDescription = "Play/Pause",
-                                        tint = palette.textPrimary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    "Paranoia",
-                                    color = palette.textPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "BeeStream",
-                                    color = palette.textSecondary,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        // 2. Club / Score and Win Card
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(154.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        if (palette.isDark) listOf(Color(0xFF15382B), Color(0xFF0A1A14))
-                                        else listOf(Color(0xFFD1FAE5), Color(0xFFECFDF5))
-                                    )
-                                )
-                                .border(1.dp, palette.emeraldAccent.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
-                                .clickable { showMoreMenu = true }
-                                .padding(11.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.align(Alignment.TopStart)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Groups,
-                                    contentDescription = null,
-                                    tint = palette.emeraldBright,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    "Club",
-                                    color = palette.textPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .align(Alignment.Center)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFFBBF24).copy(alpha = 0.20f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Stars,
-                                    contentDescription = null,
-                                    tint = Color(0xFFF59E0B),
-                                    modifier = Modifier.size(34.dp)
-                                )
-                            }
-
-                            Text(
-                                "Score and Win",
-                                color = palette.textPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            )
-                        }
-
-                        // 3. Image Search Card
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(154.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        if (palette.isDark) listOf(Color(0xFF232C35), Color(0xFF10151A))
-                                        else listOf(Color(0xFFE0F2FE), Color(0xFFF0F9FF))
-                                    )
-                                )
-                                .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
-                                .clickable {
-                                    viewModel.submitSearch("Google Images")
-                                    onNavigateBrowserView()
-                                }
-                                .padding(11.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.align(Alignment.TopStart)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Language,
-                                    contentDescription = null,
-                                    tint = if (palette.isDark) SoftCyan else ElectricBlue,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    "Image",
-                                    color = palette.textPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .align(Alignment.Center)
+                                    .size(40.dp)
                                     .clip(CircleShape)
                                     .background(
                                         if (palette.isDark) Color.White.copy(alpha = 0.08f)
-                                        else Color.Black.copy(alpha = 0.06f)
-                                    ),
+                                        else Color.Black.copy(alpha = 0.05f)
+                                    )
+                                    .border(1.dp, palette.subtleBorder, CircleShape)
+                                    .clickable {
+                                        val nextMode = if (isDark) ThemeMode.LIGHT else ThemeMode.DARK
+                                        viewModel.setThemeMode(nextMode)
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Image,
-                                    contentDescription = null,
-                                    tint = palette.textPrimary,
-                                    modifier = Modifier.size(26.dp)
+                                    imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                    contentDescription = "Switch Day/Night Theme",
+                                    tint = palette.accentPrimary,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
 
+                            // Settings Icon
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (palette.isDark) Color.White.copy(alpha = 0.08f)
+                                        else Color.Black.copy(alpha = 0.05f)
+                                    )
+                                    .border(1.dp, palette.subtleBorder, CircleShape)
+                                    .clickable { onNavigateSettingsScreen() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = "Settings",
+                                    tint = palette.textPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 2. Greeting ("Hi [Name]!") + Search Bar Directly Below It
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Hi $userName!",
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.textPrimary,
+                            letterSpacing = (-0.5).sp
+                        )
+
+                        // Sleek Glass Search Bar right under "Hi [Name]!"
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .shadow(
+                                    elevation = if (palette.isDark) 10.dp else 4.dp,
+                                    shape = RoundedCornerShape(28.dp),
+                                    ambientColor = Color.Black.copy(alpha = 0.25f)
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    brush = getGlassSpecularBorder(isDark),
+                                    shape = RoundedCornerShape(28.dp)
+                                ),
+                            shape = RoundedCornerShape(28.dp),
+                            color = if (palette.isDark) Color(0xFF182030).copy(alpha = 0.92f)
+                            else Color.White.copy(alpha = 0.96f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.accentPrimary.copy(alpha = 0.14f))
+                                        .clickable {
+                                            viewModel.setSearchEngine(searchEngine)
+                                            viewModel.submitSearch(
+                                                searchQuery.ifBlank { "https://www.google.com" }
+                                            )
+                                            onNavigateBrowserView()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "G",
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = palette.accentPrimary
+                                    )
+                                }
+
+                                Spacer(Modifier.width(10.dp))
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onNavigateBrowserView() },
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (searchQuery.isEmpty()) {
+                                        Text(
+                                            text = "Search or enter an address",
+                                            fontSize = 14.sp,
+                                            color = palette.textSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    } else {
+                                        Text(
+                                            text = searchQuery,
+                                            fontSize = 14.sp,
+                                            color = palette.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        viewModel.submitSearch("Google Lens")
+                                        onNavigateBrowserView()
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CenterFocusWeak,
+                                        contentDescription = "Visual Search",
+                                        tint = palette.textSecondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        viewModel.submitSearch("Voice Search")
+                                        onNavigateBrowserView()
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Mic,
+                                        contentDescription = "Voice Search",
+                                        tint = palette.accentPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. Minimal Subtle Canvas Control Bar (So user can add/arrange widgets whenever desired)
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    if (palette.isDark) Color.White.copy(alpha = 0.05f)
+                                    else Color.Black.copy(alpha = 0.04f)
+                                )
+                                .border(1.dp, palette.subtleBorder, RoundedCornerShape(20.dp))
+                                .clickable { showWidgetCustomizer = true }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DashboardCustomize,
+                                contentDescription = "Customize Layout",
+                                tint = palette.textSecondary,
+                                modifier = Modifier.size(14.dp)
+                            )
                             Text(
-                                "Search",
-                                color = palette.textPrimary,
+                                text = "Widgets",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.align(Alignment.BottomCenter)
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textSecondary
                             )
                         }
                     }
                 }
 
-                // "Scroll down for more" Indicator
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp, bottom = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.TouchApp,
-                            contentDescription = null,
-                            tint = palette.emeraldBright.copy(alpha = 0.85f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Scroll down for more",
-                            fontSize = 12.sp,
-                            color = palette.textSecondary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
+                // 4. Modular Blank Canvas Below Search Bar (Only renders widgets user enables)
 
-                // Speed Dial Section
-                if (visibility.speedDial) {
+                // Optional Widget A: Speed Dial
+                if (showCanvasSpeedDial) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             HomeSectionTitle("Speed Dial", "+ Add", palette) { showAddDial = true }
                             if (speedDials.isEmpty()) {
-                                HomeEmptyCard("No shortcuts yet", "Add your favorite websites here.", palette)
+                                HomeEmptyCard("No shortcuts yet", "Tap + Add to pin your favorite websites.", palette)
                             } else {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -656,41 +498,60 @@ fun HomeScreen(
                     }
                 }
 
-                // Frequently Visited
-                if (visibility.frequentSites) {
+                // Optional Widget B: Stock & Crypto Market Watch
+                if (showCanvasMarket) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Frequently Visited", null, palette, null)
+                            HomeSectionTitle("Market Watch", "Live", palette) {
+                                viewModel.submitSearch("https://www.tradingview.com")
+                                onNavigateBrowserView()
+                            }
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(frequentSites) { site ->
+                                items(marketWatchList) { ticker ->
+                                    val changeColor = if (ticker.isPositive) Color(0xFF10B981) else Color(0xFFEF4444)
                                     Surface(
                                         modifier = Modifier
+                                            .width(138.dp)
+                                            .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
                                             .clickable {
-                                                viewModel.submitSearch(site.url)
+                                                viewModel.submitSearch(ticker.searchQuery)
                                                 onNavigateBrowserView()
-                                            }
-                                            .border(
-                                                1.dp,
-                                                palette.subtleBorder,
-                                                RoundedCornerShape(16.dp)
-                                            ),
-                                        shape = RoundedCornerShape(16.dp),
+                                            },
+                                        shape = RoundedCornerShape(18.dp),
                                         color = palette.surfaceCard
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(
-                                                horizontal = 14.dp,
-                                                vertical = 10.dp
-                                            ),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    ticker.symbol,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 13.sp,
+                                                    color = palette.textPrimary
+                                                )
+                                                Text(
+                                                    ticker.change,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 11.sp,
+                                                    color = changeColor
+                                                )
+                                            }
+                                            Spacer(Modifier.height(2.dp))
                                             Text(
-                                                site.iconLetter,
-                                                color = site.color,
-                                                fontWeight = FontWeight.Bold
+                                                ticker.name,
+                                                fontSize = 10.sp,
+                                                color = palette.textSecondary
                                             )
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(site.title, fontSize = 12.sp, color = palette.textPrimary)
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(
+                                                ticker.price,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp,
+                                                color = palette.textPrimary
+                                            )
                                         }
                                     }
                                 }
@@ -699,8 +560,55 @@ fun HomeScreen(
                     }
                 }
 
-                // Web3 Discovery
-                if (visibility.web3DApps) {
+                // Optional Widget C: History / Recently Visited
+                if (showCanvasHistory) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HomeSectionTitle("History", "View All", palette) {
+                                showHistorySheet = true
+                            }
+                            if (recents.isEmpty()) {
+                                HomeEmptyCard("No browsing history", "Pages you visit will appear here.", palette)
+                            } else {
+                                recents.take(4).forEach { recent ->
+                                    HomeRecentRow(recent, palette) {
+                                        viewModel.submitSearch(recent.url)
+                                        onNavigateBrowserView()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Optional Widget D: Bookmarks
+                if (showCanvasBookmarks) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HomeSectionTitle("Bookmarks", "View All (${bookmarks.size})", palette) {
+                                showBookmarksSheet = true
+                            }
+                            if (bookmarks.isEmpty()) {
+                                HomeEmptyCard("No bookmarks saved", "Saved pages will show up here.", palette)
+                            } else {
+                                bookmarks.take(3).forEach { bookmark ->
+                                    HomeBookmarkRow(
+                                        bookmark = bookmark,
+                                        palette = palette,
+                                        onClick = {
+                                            viewModel.submitSearch(bookmark.url)
+                                            onNavigateBrowserView()
+                                        },
+                                        onDelete = { viewModel.removeBookmark(bookmark.id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Optional Widget E: Web3 Discovery
+                if (showCanvasWeb3) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             HomeSectionTitle("Web3 Discovery", "Explore", palette) {
@@ -711,7 +619,7 @@ fun HomeScreen(
                                 items(dApps) { app ->
                                     Surface(
                                         modifier = Modifier
-                                            .width(205.dp)
+                                            .width(200.dp)
                                             .clickable {
                                                 viewModel.submitSearch(app.url)
                                                 onNavigateBrowserView()
@@ -728,9 +636,9 @@ fun HomeScreen(
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Box(
                                                     Modifier
-                                                        .size(36.dp)
-                                                        .clip(RoundedCornerShape(11.dp))
-                                                        .background(ElectricBlue),
+                                                        .size(34.dp)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(palette.accentPrimary),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
@@ -750,7 +658,7 @@ fun HomeScreen(
                                                     Text(
                                                         app.chain,
                                                         fontSize = 10.sp,
-                                                        color = Web3Green
+                                                        color = palette.accentSecondary
                                                     )
                                                 }
                                             }
@@ -768,45 +676,76 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
 
-                // Bookmarks
-                if (visibility.bookmarks) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Bookmarks", "View All (${bookmarks.size})", palette) {
-                                showBookmarks = true
-                            }
-                            bookmarks.take(3).forEach { bookmark ->
-                                HomeBookmarkRow(
-                                    bookmark = bookmark,
-                                    palette = palette,
-                                    onClick = {
-                                        viewModel.submitSearch(bookmark.url)
-                                        onNavigateBrowserView()
-                                    },
-                                    onDelete = { viewModel.removeBookmark(bookmark.id) }
-                                )
-                            }
-                        }
-                    }
-                }
+    // Home Canvas Widget Customizer Sheet
+    if (showWidgetCustomizer) {
+        ModalBottomSheet(
+            onDismissRequest = { showWidgetCustomizer = false },
+            containerColor = palette.sheetBg,
+            contentColor = palette.textPrimary,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Customize Home Canvas",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = "Turn widgets on or off to build your preferred layout.",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
 
-                // Recently Visited
-                if (visibility.recentVisited) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeSectionTitle("Recently Visited", "Clear", palette) {
-                                viewModel.clearHistory()
-                            }
-                            recents.take(5).forEach { recent ->
-                                HomeRecentRow(recent, palette) {
-                                    viewModel.submitSearch(recent.url)
-                                    onNavigateBrowserView()
-                                }
-                            }
-                        }
-                    }
-                }
+                WidgetToggleRow(
+                    icon = Icons.Outlined.Apps,
+                    title = "Speed Dial",
+                    subtitle = "Quick access to your pinned sites",
+                    checked = showCanvasSpeedDial,
+                    palette = palette
+                ) { showCanvasSpeedDial = it }
+
+                WidgetToggleRow(
+                    icon = Icons.Outlined.ShowChart,
+                    title = "Stock & Crypto Market",
+                    subtitle = "Live market tickers (BTC, ETH, NVDA, AAPL)",
+                    checked = showCanvasMarket,
+                    palette = palette
+                ) { showCanvasMarket = it }
+
+                WidgetToggleRow(
+                    icon = Icons.Outlined.History,
+                    title = "History",
+                    subtitle = "Recently visited web pages",
+                    checked = showCanvasHistory,
+                    palette = palette
+                ) { showCanvasHistory = it }
+
+                WidgetToggleRow(
+                    icon = Icons.Outlined.BookmarkBorder,
+                    title = "Bookmarks",
+                    subtitle = "Your saved favorite pages",
+                    checked = showCanvasBookmarks,
+                    palette = palette
+                ) { showCanvasBookmarks = it }
+
+                WidgetToggleRow(
+                    icon = Icons.Outlined.Explore,
+                    title = "Web3 Discovery",
+                    subtitle = "Explore decentralized apps",
+                    checked = showCanvasWeb3,
+                    palette = palette
+                ) { showCanvasWeb3 = it }
             }
         }
     }
@@ -835,9 +774,9 @@ fun HomeScreen(
         }
     }
 
-    if (showBookmarks) {
+    if (showBookmarksSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showBookmarks = false },
+            onDismissRequest = { showBookmarksSheet = false },
             containerColor = palette.sheetBg,
             contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -868,7 +807,7 @@ fun HomeScreen(
                                 palette = palette,
                                 onClick = {
                                     viewModel.submitSearch(bookmark.url)
-                                    showBookmarks = false
+                                    showBookmarksSheet = false
                                     onNavigateBrowserView()
                                 },
                                 onDelete = { viewModel.removeBookmark(bookmark.id) }
@@ -880,9 +819,9 @@ fun HomeScreen(
         }
     }
 
-    if (showHistory) {
+    if (showHistorySheet) {
         ModalBottomSheet(
-            onDismissRequest = { showHistory = false },
+            onDismissRequest = { showHistorySheet = false },
             containerColor = palette.sheetBg,
             contentColor = palette.textPrimary,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -905,7 +844,7 @@ fun HomeScreen(
                         color = palette.textPrimary
                     )
                     TextButton(onClick = { viewModel.clearHistory() }) {
-                        Text("Clear All", color = palette.emeraldBright)
+                        Text("Clear All", color = palette.accentPrimary)
                     }
                 }
                 if (recents.isEmpty()) {
@@ -918,33 +857,13 @@ fun HomeScreen(
                         items(recents, key = { it.id }) { recent ->
                             HomeRecentRow(recent, palette) {
                                 viewModel.submitSearch(recent.url)
-                                showHistory = false
+                                showHistorySheet = false
                                 onNavigateBrowserView()
                             }
                         }
                     }
                 }
             }
-        }
-    }
-
-    if (showQuickSettings) {
-        ModalBottomSheet(
-            onDismissRequest = { showQuickSettings = false },
-            containerColor = palette.sheetBg,
-            contentColor = palette.textPrimary,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
-            QuickSettingsSheet(
-                currentTheme = themeMode,
-                sectionVisibility = visibility,
-                onThemeChange = { viewModel.setThemeMode(it) },
-                onToggleSection = { key, show -> viewModel.toggleSection(key, show) },
-                onOpenFullSettings = {
-                    showQuickSettings = false
-                    onNavigateSettingsScreen()
-                }
-            )
         }
     }
 
@@ -993,81 +912,17 @@ fun HomeScreen(
                             .size(42.dp)
                             .clickable {
                                 showMoreMenu = false
+                                tempUserName = userName
                                 showProfile = true
                             }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Outlined.CardGiftcard,
-                                contentDescription = "Rewards",
-                                tint = palette.emeraldBright
+                                Icons.Outlined.Person,
+                                contentDescription = "Account",
+                                tint = palette.accentPrimary
                             )
                         }
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (palette.isDark) Color(0xFF231B38) else Color(0xFFF3E8FF),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, Color(0xFF7C3AED).copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                        .clickable {
-                            showMoreMenu = false
-                            showProfile = true
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Sign up to access special features",
-                            color = if (palette.isDark) Color(0xFFC4B5FD) else Color(0xFF6D28D9),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
-                        Icon(
-                            Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = if (palette.isDark) Color(0xFFC4B5FD) else Color(0xFF6D28D9)
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = palette.surfaceCard,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, palette.subtleBorder, RoundedCornerShape(18.dp))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "SCORE AND WIN",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp,
-                                color = palette.textPrimary
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Register, collect points and get rewards.",
-                                fontSize = 11.sp,
-                                color = palette.textSecondary
-                            )
-                        }
-                        Icon(
-                            Icons.Default.Stars,
-                            contentDescription = null,
-                            tint = Color(0xFFF59E0B),
-                            modifier = Modifier.size(34.dp)
-                        )
                     }
                 }
 
@@ -1092,7 +947,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
-                        showHistory = true
+                        showHistorySheet = true
                     }
                     AdaptiveSheetMiniAction(
                         icon = Icons.Outlined.BookmarkBorder,
@@ -1101,12 +956,12 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         showMoreMenu = false
-                        showBookmarks = true
+                        showBookmarksSheet = true
                     }
                 }
 
                 Text(
-                    "Services",
+                    "Quick Tools",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = palette.textPrimary
@@ -1115,78 +970,26 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AdaptiveServiceTile(
-                        Icons.Outlined.Image,
-                        "Image",
-                        if (palette.isDark) Color(0xFF172B44) else Color(0xFFDBEAFE),
-                        if (palette.isDark) Color(0xFF60A5FA) else Color(0xFF2563EB),
-                        palette,
-                        Modifier.weight(1f)
-                    ) {
+                    AdaptiveUtilityTile(Icons.Outlined.DashboardCustomize, "Widgets", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
-                        viewModel.submitSearch("Google Images")
-                        onNavigateBrowserView()
+                        showWidgetCustomizer = true
                     }
-                    AdaptiveServiceTile(
-                        Icons.Outlined.Movie,
-                        "Movie",
-                        if (palette.isDark) Color(0xFF382B14) else Color(0xFFFEF3C7),
-                        if (palette.isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
-                        palette,
-                        Modifier.weight(1f)
-                    ) {
+                    AdaptiveUtilityTile(Icons.Outlined.ShowChart, "Markets", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
-                        viewModel.submitSearch("Movies")
-                        onNavigateBrowserView()
+                        showCanvasMarket = true
                     }
-                    AdaptiveServiceTile(
-                        Icons.Outlined.MusicNote,
-                        "Music",
-                        if (palette.isDark) Color(0xFF3B1822) else Color(0xFFFEE2E2),
-                        if (palette.isDark) Color(0xFFF87171) else Color(0xFFDC2626),
-                        palette,
-                        Modifier.weight(1f)
-                    ) {
-                        showMoreMenu = false
-                        viewModel.submitSearch("Music")
-                        onNavigateBrowserView()
-                    }
-                    AdaptiveServiceTile(
-                        Icons.Outlined.SportsSoccer,
-                        "Sport",
-                        if (palette.isDark) Color(0xFF133326) else Color(0xFFD1FAE5),
-                        palette.emeraldBright,
-                        palette,
-                        Modifier.weight(1f)
-                    ) {
-                        showMoreMenu = false
-                        viewModel.submitSearch("Sports")
-                        onNavigateBrowserView()
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AdaptiveUtilityTile(Icons.Outlined.CalendarMonth, "Calender", palette, Modifier.weight(1f)) {
-                        showMoreMenu = false
-                        viewModel.submitSearch("Calendar")
-                        onNavigateBrowserView()
-                    }
-                    AdaptiveUtilityTile(Icons.Outlined.WbCloudy, "Weather", palette, Modifier.weight(1f)) {
-                        showMoreMenu = false
-                        viewModel.submitSearch("Weather")
-                        onNavigateBrowserView()
-                    }
-                    AdaptiveUtilityTile(Icons.Outlined.Calculate, "Calculator", palette, Modifier.weight(1f)) {
-                        showMoreMenu = false
-                        viewModel.submitSearch("Calculator")
-                        onNavigateBrowserView()
-                    }
-                    AdaptiveUtilityTile(Icons.Default.Add, "Add", palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Outlined.AddLink, "Add Dial", palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showAddDial = true
+                    }
+                    AdaptiveUtilityTile(
+                        if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        if (isDark) "Day Mode" else "Night Mode",
+                        palette,
+                        Modifier.weight(1f)
+                    ) {
+                        viewModel.setThemeMode(if (isDark) ThemeMode.LIGHT else ThemeMode.DARK)
+                        showMoreMenu = false
                     }
                 }
             }
@@ -1220,10 +1023,11 @@ fun HomeScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.addSpeedDial(newTitle, newUrl)
+                    showCanvasSpeedDial = true
                     newTitle = ""
                     newUrl = ""
                     showAddDial = false
-                }) { Text("Add", color = palette.emeraldBright) }
+                }) { Text("Add", color = palette.accentPrimary) }
             },
             dismissButton = {
                 TextButton(onClick = { showAddDial = false }) {
@@ -1233,35 +1037,54 @@ fun HomeScreen(
         )
     }
 
+    // Profile / Display Name Dialog (Updates "Hi [Name]!" live)
     if (showProfile) {
         AlertDialog(
             onDismissRequest = { showProfile = false },
             containerColor = palette.surfaceElevated,
             titleContentColor = palette.textPrimary,
             textContentColor = palette.textSecondary,
-            title = { Text("BeeBrowser Profile") },
+            title = { Text("Profile & Greeting Name") },
             text = {
-                Column {
-                    Text("🐝  TechieBeeOP", fontWeight = FontWeight.Bold, color = palette.textPrimary)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Your browser profile and Web3 identity")
-                    Spacer(Modifier.height(10.dp))
-                    Text("• Built-in AdBlocker")
-                    Text("• Web3 browsing")
-                    Text("• Privacy protection")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Enter the name displayed on your home screen greeting:",
+                        fontSize = 12.sp,
+                        color = palette.textSecondary
+                    )
+                    OutlinedTextField(
+                        value = tempUserName,
+                        onValueChange = { tempUserName = it },
+                        label = { Text("Display Name") },
+                        singleLine = true
+                    )
                 }
             },
             confirmButton = {
+                TextButton(onClick = {
+                    if (tempUserName.isNotBlank()) {
+                        userName = tempUserName.trim()
+                    }
+                    showProfile = false
+                }) {
+                    Text("Save", color = palette.accentPrimary)
+                }
+            },
+            dismissButton = {
                 TextButton(onClick = { showProfile = false }) {
-                    Text("Close", color = palette.emeraldBright)
+                    Text("Cancel", color = palette.textSecondary)
                 }
             }
         )
     }
 }
 
+/**
+ * iOS 27 Inspired Liquid Frosted Reflection Glass Bottom Bar
+ */
 @Composable
-private fun AdaptiveBottomBar(
+private fun LiquidFrostedBottomBar(
+    isDark: Boolean,
     palette: HomePalette,
     onHome: () -> Unit,
     onSearch: () -> Unit,
@@ -1269,14 +1092,79 @@ private fun AdaptiveBottomBar(
     onTabs: () -> Unit,
     onApps: () -> Unit
 ) {
-    Surface(
+    val barShape = RoundedCornerShape(32.dp)
+
+    // Multi-layered liquid glass gradient
+    val liquidBodyBrush = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF232E45).copy(alpha = 0.72f),
+                Color(0xFF131A29).copy(alpha = 0.84f),
+                Color(0xFF0D121D).copy(alpha = 0.90f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.88f),
+                Color(0xFFF1F5FB).copy(alpha = 0.78f),
+                Color(0xFFE6EEF9).copy(alpha = 0.85f)
+            )
+        )
+    }
+
+    // Specular reflection rim light (bright top-left light catch, subtle bottom edge)
+    val liquidRimBrush = if (isDark) {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.34f),
+                Color(0xFF66A0FF).copy(alpha = 0.16f),
+                Color.White.copy(alpha = 0.06f),
+                Color.White.copy(alpha = 0.18f)
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.95f),
+                Color(0xFF4285FF).copy(alpha = 0.18f),
+                Color(0xFFCBD5E1).copy(alpha = 0.45f),
+                Color.White.copy(alpha = 0.85f)
+            )
+        )
+    }
+
+    // Top inner glass reflection sheen
+    val topSheenBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = if (isDark) 0.14f else 0.65f),
+            Color.Transparent
+        )
+    )
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = palette.bottomBarGlass,
-        shadowElevation = 0.dp
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .shadow(
+                elevation = if (isDark) 18.dp else 10.dp,
+                shape = barShape,
+                ambientColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.15f),
+                spotColor = Color(0xFF4285FF).copy(alpha = if (isDark) 0.22f else 0.12f)
+            )
+            .clip(barShape)
+            .background(liquidBodyBrush)
+            .border(width = 1.2.dp, brush = liquidRimBrush, shape = barShape)
     ) {
+        // Subtle top inner liquid highlight
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .align(Alignment.TopCenter)
+                .background(topSheenBrush)
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1287,14 +1175,27 @@ private fun AdaptiveBottomBar(
             AdaptiveBottomNavItem(Icons.Filled.Home, "Home", active = true, palette = palette, onClick = onHome)
             AdaptiveBottomNavItem(Icons.Outlined.Search, "Search", active = false, palette = palette, onClick = onSearch)
 
+            // Center Floating Purple AI Sparkle Orb with Glass Specular Ring
             Box(
                 modifier = Modifier
                     .size(48.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        spotColor = Color(0xFF9333EA).copy(alpha = 0.6f)
+                    )
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF9333EA), Color(0xFF5B21B6))
+                            colors = listOf(Color(0xFFA855F7), Color(0xFF6D28D9))
                         )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.65f), Color.Transparent)
+                        ),
+                        shape = CircleShape
                     )
                     .clickable { onCenterAction() },
                 contentAlignment = Alignment.Center
@@ -1321,12 +1222,16 @@ private fun AdaptiveBottomNavItem(
     palette: HomePalette,
     onClick: () -> Unit
 ) {
-    val tint = if (active) palette.emeraldBright else palette.textSecondary
+    val tint = if (active) palette.accentPrimary else palette.textSecondary
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (active) palette.accentPrimary.copy(alpha = if (palette.isDark) 0.16f else 0.10f)
+                else Color.Transparent
+            )
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 11.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
@@ -1337,6 +1242,41 @@ private fun AdaptiveBottomNavItem(
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
             color = tint
         )
+    }
+}
+
+@Composable
+private fun WidgetToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    palette: HomePalette,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = palette.surfaceCard,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.subtleBorder, RoundedCornerShape(16.dp))
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary)
+                Text(subtitle, fontSize = 11.sp, color = palette.textSecondary)
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        }
     }
 }
 
@@ -1362,7 +1302,7 @@ private fun AdaptiveSheetMiniAction(
             Icon(
                 icon,
                 contentDescription = label,
-                tint = palette.emeraldBright,
+                tint = palette.accentPrimary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.height(6.dp))
@@ -1373,36 +1313,6 @@ private fun AdaptiveSheetMiniAction(
                 color = palette.textPrimary
             )
         }
-    }
-}
-
-@Composable
-private fun AdaptiveServiceTile(
-    icon: ImageVector,
-    label: String,
-    containerColor: Color,
-    iconTint: Color,
-    palette: HomePalette,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = modifier.clickable { onClick() },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(containerColor)
-                .border(1.dp, iconTint.copy(alpha = 0.25f), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, tint = iconTint, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = palette.textPrimary)
     }
 }
 
@@ -1430,7 +1340,7 @@ private fun AdaptiveUtilityTile(
                 Icon(
                     icon,
                     contentDescription = label,
-                    tint = Color(0xFFA78BFA),
+                    tint = palette.accentPrimary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -1461,7 +1371,7 @@ private fun HomeSectionTitle(
     ) {
         Text(
             title,
-            fontSize = 17.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = palette.textPrimary
         )
@@ -1469,7 +1379,7 @@ private fun HomeSectionTitle(
             Text(
                 action,
                 modifier = Modifier.clickable { onAction() },
-                color = palette.emeraldBright,
+                color = palette.accentPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1513,7 +1423,7 @@ private fun HomeBookmarkRow(
             Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Bookmark, contentDescription = null, tint = palette.emeraldBright)
+            Icon(Icons.Default.Bookmark, contentDescription = null, tint = palette.accentPrimary)
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1565,10 +1475,10 @@ private fun HomeRecentRow(
                 Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(palette.emeraldAccent.copy(alpha = 0.18f)),
+                    .background(palette.accentPrimary.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(recent.faviconText, color = palette.emeraldBright, fontWeight = FontWeight.Bold)
+                Text(recent.faviconText, color = palette.accentPrimary, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
