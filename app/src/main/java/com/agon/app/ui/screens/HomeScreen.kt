@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -270,16 +271,16 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Person,
+                                imageVector = Icons.Rounded.Person,
                                 contentDescription = "Profile",
                                 tint = Color.White,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             GlassIconPill(
-                                icon = Icons.Outlined.DashboardCustomize,
+                                icon = Icons.Rounded.DashboardCustomize,
                                 contentDescription = "Customize Home Widgets",
                                 tint = Color(0xFF38BDF8),
                                 palette = palette
@@ -288,7 +289,7 @@ fun HomeScreen(
                             }
 
                             GlassIconPill(
-                                icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                icon = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                                 contentDescription = "Toggle Day/Night",
                                 tint = if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
                                 palette = palette
@@ -297,7 +298,7 @@ fun HomeScreen(
                             }
 
                             GlassIconPill(
-                                icon = Icons.Outlined.Settings,
+                                icon = Icons.Rounded.Settings,
                                 contentDescription = "Settings",
                                 tint = Color(0xFFC084FC),
                                 palette = palette
@@ -359,7 +360,6 @@ fun HomeScreen(
                                     .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Updated Gradient Google "G" Badge
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
@@ -405,7 +405,6 @@ fun HomeScreen(
                                     }
                                 }
 
-                                // Google Lens Icon
                                 IconButton(
                                     onClick = {
                                         viewModel.submitSearch("Google Lens")
@@ -416,7 +415,6 @@ fun HomeScreen(
                                     GoogleLensIcon(modifier = Modifier.size(21.dp))
                                 }
 
-                                // Google Widget Style Mic Icon
                                 IconButton(
                                     onClick = {
                                         viewModel.submitSearch("Voice Search")
@@ -746,7 +744,7 @@ fun HomeScreen(
                 )
 
                 WidgetToggleRow(
-                    icon = Icons.Outlined.Apps,
+                    icon = Icons.Rounded.Apps,
                     title = "Favorites / Speed Dial",
                     subtitle = "Quick-launch tiles for your top sites",
                     checked = showCanvasSpeedDial,
@@ -754,7 +752,7 @@ fun HomeScreen(
                 ) { showCanvasSpeedDial = it }
 
                 WidgetToggleRow(
-                    icon = Icons.Outlined.ShowChart,
+                    icon = Icons.Rounded.ShowChart,
                     title = "Stock & Crypto Market",
                     subtitle = "Live sparkline cards (BTC, ETH, NVDA, AAPL)",
                     checked = showCanvasMarket,
@@ -762,7 +760,7 @@ fun HomeScreen(
                 ) { showCanvasMarket = it }
 
                 WidgetToggleRow(
-                    icon = Icons.Outlined.History,
+                    icon = Icons.Rounded.History,
                     title = "History",
                     subtitle = "Recently visited pages",
                     checked = showCanvasHistory,
@@ -770,7 +768,7 @@ fun HomeScreen(
                 ) { showCanvasHistory = it }
 
                 WidgetToggleRow(
-                    icon = Icons.Outlined.BookmarkBorder,
+                    icon = Icons.Rounded.Bookmarks,
                     title = "Bookmarks",
                     subtitle = "Your saved favorite pages",
                     checked = showCanvasBookmarks,
@@ -778,7 +776,7 @@ fun HomeScreen(
                 ) { showCanvasBookmarks = it }
 
                 WidgetToggleRow(
-                    icon = Icons.Outlined.Explore,
+                    icon = Icons.Rounded.Explore,
                     title = "Web3 Discovery",
                     subtitle = "Decentralized apps & tools",
                     checked = showCanvasWeb3,
@@ -936,7 +934,7 @@ fun HomeScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Outlined.Settings,
+                                Icons.Rounded.Settings,
                                 contentDescription = "Settings",
                                 tint = Color(0xFFC084FC)
                             )
@@ -956,7 +954,7 @@ fun HomeScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Outlined.Person,
+                                Icons.Rounded.Person,
                                 contentDescription = "Account",
                                 tint = Color(0xFF38BDF8)
                             )
@@ -969,7 +967,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AdaptiveSheetMiniAction(
-                        icon = Icons.Outlined.Download,
+                        icon = Icons.Rounded.Download,
                         label = "Downloads",
                         iconTint = Color(0xFF38BDF8),
                         palette = palette,
@@ -980,7 +978,7 @@ fun HomeScreen(
                         onNavigateBrowserView()
                     }
                     AdaptiveSheetMiniAction(
-                        icon = Icons.Outlined.History,
+                        icon = Icons.Rounded.History,
                         label = "History",
                         iconTint = Color(0xFFF59E0B),
                         palette = palette,
@@ -990,7 +988,7 @@ fun HomeScreen(
                         showHistorySheet = true
                     }
                     AdaptiveSheetMiniAction(
-                        icon = Icons.Outlined.BookmarkBorder,
+                        icon = Icons.Rounded.Bookmarks,
                         label = "Bookmarks",
                         iconTint = Color(0xFFA855F7),
                         palette = palette,
@@ -1011,20 +1009,20 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AdaptiveUtilityTile(Icons.Outlined.DashboardCustomize, "Widgets", Color(0xFF38BDF8), palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Rounded.DashboardCustomize, "Widgets", Color(0xFF38BDF8), palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showWidgetCustomizer = true
                     }
-                    AdaptiveUtilityTile(Icons.Outlined.ShowChart, "Markets", Color(0xFF10B981), palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Rounded.ShowChart, "Markets", Color(0xFF10B981), palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showCanvasMarket = true
                     }
-                    AdaptiveUtilityTile(Icons.Outlined.AddLink, "Add Dial", Color(0xFFF59E0B), palette, Modifier.weight(1f)) {
+                    AdaptiveUtilityTile(Icons.Rounded.AddLink, "Add Dial", Color(0xFFF59E0B), palette, Modifier.weight(1f)) {
                         showMoreMenu = false
                         showAddDial = true
                     }
                     AdaptiveUtilityTile(
-                        if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                         if (isDark) "Day Mode" else "Night Mode",
                         if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
                         palette,
@@ -1120,9 +1118,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * Updated Gradient Google "G" Logo (Red -> Yellow -> Green -> Blue blend)
- */
 @Composable
 private fun GradientGoogleGIcon(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
@@ -1132,11 +1127,11 @@ private fun GradientGoogleGIcon(modifier: Modifier = Modifier) {
 
         val gradientBrush = Brush.sweepGradient(
             colors = listOf(
-                Color(0xFF4285F4), // Blue
-                Color(0xFFEA4335), // Red
-                Color(0xFFFBBC05), // Yellow
-                Color(0xFF34A853), // Green
-                Color(0xFF4285F4)  // Blue loop
+                Color(0xFF4285F4),
+                Color(0xFFEA4335),
+                Color(0xFFFBBC05),
+                Color(0xFF34A853),
+                Color(0xFF4285F4)
             )
         )
 
@@ -1150,7 +1145,6 @@ private fun GradientGoogleGIcon(modifier: Modifier = Modifier) {
             style = Stroke(width = strokeW, cap = StrokeCap.Round)
         )
 
-        // Horizontal crossbar of G
         drawLine(
             brush = Brush.horizontalGradient(
                 listOf(Color(0xFF4285F4), Color(0xFF34A853))
@@ -1163,9 +1157,6 @@ private fun GradientGoogleGIcon(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Google Lens Icon (Rounded corner brackets + camera ring + inner dot)
- */
 @Composable
 private fun GoogleLensIcon(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
@@ -1179,7 +1170,6 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
         val blue = Color(0xFF4285F4)
         val green = Color(0xFF34A853)
 
-        // Top-left bracket (Red)
         drawPath(
             path = Path().apply {
                 moveTo(pad, pad + bracketLen)
@@ -1191,7 +1181,6 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
             style = Stroke(width = strokeW, cap = StrokeCap.Round)
         )
 
-        // Top-right bracket (Yellow)
         drawPath(
             path = Path().apply {
                 moveTo(size.width - pad - bracketLen, pad)
@@ -1203,7 +1192,6 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
             style = Stroke(width = strokeW, cap = StrokeCap.Round)
         )
 
-        // Bottom-left bracket (Blue)
         drawPath(
             path = Path().apply {
                 moveTo(pad, size.height - pad - bracketLen)
@@ -1215,7 +1203,6 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
             style = Stroke(width = strokeW, cap = StrokeCap.Round)
         )
 
-        // Center lens ring (Blue/Cyan)
         drawCircle(
             color = blue,
             radius = size.minDimension * 0.21f,
@@ -1223,7 +1210,6 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
             style = Stroke(width = strokeW)
         )
 
-        // Bottom-right small green dot
         drawCircle(
             color = green,
             radius = size.minDimension * 0.085f,
@@ -1232,9 +1218,6 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Google Widget Style Mic Icon (Four-color capsule + stand)
- */
 @Composable
 private fun GoogleWidgetMicIcon(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
@@ -1246,7 +1229,6 @@ private fun GoogleWidgetMicIcon(modifier: Modifier = Modifier) {
         val capsuleTop = h * 0.10f
         val strokeW = w * 0.11f
 
-        // Blue top/left mic body
         drawRoundRect(
             color = Color(0xFF4285F4),
             topLeft = Offset(capsuleLeft, capsuleTop),
@@ -1254,7 +1236,6 @@ private fun GoogleWidgetMicIcon(modifier: Modifier = Modifier) {
             cornerRadius = CornerRadius(capsuleW / 2f, capsuleW / 2f)
         )
 
-        // Red & Yellow accent bands on mic capsule
         drawRect(
             color = Color(0xFFEA4335),
             topLeft = Offset(capsuleLeft, capsuleTop + capsuleH * 0.52f),
@@ -1266,7 +1247,6 @@ private fun GoogleWidgetMicIcon(modifier: Modifier = Modifier) {
             size = Size(capsuleW * 0.55f, capsuleH * 0.22f)
         )
 
-        // Green bottom arc cradle
         drawArc(
             color = Color(0xFF34A853),
             startAngle = 15f,
@@ -1277,7 +1257,6 @@ private fun GoogleWidgetMicIcon(modifier: Modifier = Modifier) {
             style = Stroke(width = strokeW, cap = StrokeCap.Round)
         )
 
-        // Stem & base line
         drawLine(
             color = Color(0xFFEA4335),
             start = Offset(w * 0.5f, h * 0.76f),
@@ -1359,7 +1338,7 @@ private fun GlassIconPill(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -1447,17 +1426,17 @@ private fun LiquidFrostedBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             LiquidNavSlot(
-                icon = if (selectedIndex == 0) Icons.Filled.Home else Icons.Outlined.Home,
+                icon = if (selectedIndex == 0) Icons.Rounded.Home else Icons.Outlined.Home,
                 label = "Home",
                 activeTint = Color(0xFF38BDF8),
+                idleTint = if (isDark) Color(0xFF7DD3FC).copy(alpha = 0.72f) else Color(0xFF0284C7).copy(alpha = 0.75f),
                 selected = selectedIndex == 0,
                 isDark = isDark,
-                palette = palette,
                 onClick = {
                     selectedIndex = 0
                     onHome()
@@ -1465,12 +1444,12 @@ private fun LiquidFrostedBottomBar(
             )
 
             LiquidNavSlot(
-                icon = Icons.Outlined.Search,
+                icon = if (selectedIndex == 1) Icons.Rounded.Search else Icons.Outlined.Search,
                 label = "Search",
                 activeTint = Color(0xFF60A5FA),
+                idleTint = if (isDark) Color(0xFF93C5FD).copy(alpha = 0.72f) else Color(0xFF2563EB).copy(alpha = 0.75f),
                 selected = selectedIndex == 1,
                 isDark = isDark,
-                palette = palette,
                 onClick = {
                     selectedIndex = 1
                     onSearch()
@@ -1502,7 +1481,7 @@ private fun LiquidFrostedBottomBar(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.AutoAwesome,
+                    imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = "Quick Actions",
                     tint = Color.White,
                     modifier = Modifier.size(22.dp)
@@ -1510,12 +1489,12 @@ private fun LiquidFrostedBottomBar(
             }
 
             LiquidNavSlot(
-                icon = Icons.Outlined.Tab,
+                icon = if (selectedIndex == 3) Icons.Rounded.Tab else Icons.Outlined.Tab,
                 label = "Tabs",
                 activeTint = Color(0xFFC084FC),
+                idleTint = if (isDark) Color(0xFFD8B4FE).copy(alpha = 0.72f) else Color(0xFF7E22CE).copy(alpha = 0.75f),
                 selected = selectedIndex == 3,
                 isDark = isDark,
-                palette = palette,
                 onClick = {
                     selectedIndex = 3
                     onTabs()
@@ -1523,12 +1502,12 @@ private fun LiquidFrostedBottomBar(
             )
 
             LiquidNavSlot(
-                icon = Icons.Outlined.GridView,
+                icon = if (selectedIndex == 4) Icons.Rounded.GridView else Icons.Outlined.GridView,
                 label = "Apps",
-                activeTint = Color(0xFF818CF8),
+                activeTint = Color(0xFF34D399),
+                idleTint = if (isDark) Color(0xFF6EE7B7).copy(alpha = 0.72f) else Color(0xFF059669).copy(alpha = 0.75f),
                 selected = selectedIndex == 4,
                 isDark = isDark,
-                palette = palette,
                 onClick = {
                     selectedIndex = 4
                     onApps()
@@ -1538,324 +1517,3 @@ private fun LiquidFrostedBottomBar(
     }
 }
 
-@Composable
-private fun LiquidNavSlot(
-    icon: ImageVector,
-    label: String,
-    activeTint: Color,
-    selected: Boolean,
-    isDark: Boolean,
-    palette: HomePalette,
-    onClick: () -> Unit
-) {
-    val pillShape = RoundedCornerShape(20.dp)
-    val contentTint = if (selected) activeTint else palette.textSecondary
-
-    val activePillBg = if (selected) {
-        if (isDark) {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.18f),
-                    activeTint.copy(alpha = 0.16f)
-                )
-            )
-        } else {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.95f),
-                    activeTint.copy(alpha = 0.12f)
-                )
-            )
-        }
-    } else {
-        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-    }
-
-    val activePillBorder = if (selected) {
-        if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.90f)
-    } else {
-        Color.Transparent
-    }
-
-    Column(
-        modifier = Modifier
-            .clip(pillShape)
-            .background(activePillBg)
-            .then(
-                if (selected) Modifier.border(1.dp, activePillBorder, pillShape)
-                else Modifier
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(icon, contentDescription = label, tint = contentTint, modifier = Modifier.size(21.dp))
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = contentTint
-        )
-    }
-}
-
-@Composable
-private fun WidgetToggleRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    palette: HomePalette,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surfaceElevated,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
-            .clickable { onCheckedChange(!checked) }
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary)
-                Text(subtitle, fontSize = 11.sp, color = palette.textSecondary)
-            }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
-        }
-    }
-}
-
-@Composable
-private fun AdaptiveSheetMiniAction(
-    icon: ImageVector,
-    label: String,
-    iconTint: Color,
-    palette: HomePalette,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surfaceElevated,
-        modifier = modifier
-            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
-            .clickable { onClick() }
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                icon,
-                contentDescription = label,
-                tint = iconTint,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = palette.textPrimary
-            )
-        }
-    }
-}
-
-@Composable
-private fun AdaptiveUtilityTile(
-    icon: ImageVector,
-    label: String,
-    iconTint: Color,
-    palette: HomePalette,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = modifier.clickable { onClick() },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = palette.surfaceElevated,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    icon,
-                    contentDescription = label,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            label,
-            fontSize = 11.sp,
-            color = palette.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun HomeSectionTitle(
-    title: String,
-    action: String?,
-    palette: HomePalette,
-    onAction: (() -> Unit)?
-) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            title,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = palette.textPrimary
-        )
-        if (action != null && onAction != null) {
-            Text(
-                action,
-                modifier = Modifier.clickable { onAction() },
-                color = palette.accentPrimary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeEmptyCard(title: String, subtitle: String, palette: HomePalette) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp)),
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surfaceElevated
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, fontSize = 12.sp, color = palette.textSecondary)
-        }
-    }
-}
-
-@Composable
-private fun HomeBookmarkRow(
-    bookmark: BookmarkItem,
-    palette: HomePalette,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
-            .clickable { onClick() },
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surfaceElevated
-    ) {
-        Row(
-            Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Bookmark, contentDescription = null, tint = palette.accentPrimary)
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    bookmark.title,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    bookmark.url,
-                    fontSize = 11.sp,
-                    color = palette.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = "Remove",
-                    tint = palette.textSecondary
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeRecentRow(
-    recent: RecentVisitedItem,
-    palette: HomePalette,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
-            .clickable { onClick() },
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surfaceElevated
-    ) {
-        Row(
-            Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(palette.accentPrimary.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(recent.faviconText, color = palette.accentPrimary, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    recent.title,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    recent.url,
-                    fontSize = 11.sp,
-                    color = palette.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(recent.timestamp, fontSize = 10.sp, color = palette.textSecondary)
-        }
-    }
-}
