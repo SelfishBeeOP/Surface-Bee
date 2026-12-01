@@ -1,8 +1,12 @@
 package com.agon.app.ui.screens
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
+import android.provider.CalendarContract
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -43,18 +47,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.agon.app.data.BookmarkItem
+import com.agon.app.data.HomeWidgetLayout
+import com.agon.app.data.HomeWidgetType
 import com.agon.app.data.RecentVisitedItem
 import com.agon.app.ui.components.*
 import com.agon.app.ui.theme.*
 import com.agon.app.viewmodel.BrowserViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private const val DAY_CITY_WALLPAPER =
     "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1080&q=80"
@@ -104,21 +119,17 @@ private fun getHomePalette(isDark: Boolean): HomePalette {
     }
 }
 
-private data class MarketTicker(
-    val symbol: String,
-    val name: String,
-    val price: String,
-    val change: String,
-    val isPositive: Boolean,
-    val points: List<Float>,
-    val searchQuery: String
-)
+private fun formatSavedTime(millis: Long): String {
+    if (millis <= 0L) return "not yet"
+    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: BrowserViewModel,
     onNavigateBrowserView: () -> Unit,
+    onNavigateSearchScreen: () -> Unit,
     onNavigateSettingsScreen: () -> Unit
 ) {
     val themeMode by viewModel.themeMode.collectAsState()
@@ -138,15 +149,17 @@ fun HomeScreen(
     val dApps by viewModel.dApps.collectAsState()
     val tabs by viewModel.tabs.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
+    val widgetLayout by viewModel.widgetLayout.collectAsState()
+    val marketQuotes by viewModel.marketQuotes.collectAsState()
+    val marketUpdatedAt by viewModel.marketUpdatedAt.collectAsState()
+    val marketLoading by viewModel.marketLoading.collectAsState()
+    val isOffline by viewModel.isOffline.collectAsState()
+
+    // Widgets visible on the canvas, in the saved order.
+    val visibleWidgets = HomeWidgetLayout.visibleInOrder(widgetLayout)
 
     var userName by remember { mutableStateOf("Techie") }
     var tempUserName by remember { mutableStateOf("Techie") }
-
-    var showCanvasSpeedDial by remember { mutableStateOf(false) }
-    var showCanvasMarket by remember { mutableStateOf(false) }
-    var showCanvasHistory by remember { mutableStateOf(false) }
-    var showCanvasBookmarks by remember { mutableStateOf(false) }
-    var showCanvasWeb3 by remember { mutableStateOf(false) }
 
     var showWidgetCustomizer by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -157,31 +170,6 @@ fun HomeScreen(
     var showHistorySheet by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf("") }
     var newUrl by remember { mutableStateOf("") }
-
-    val marketWatchList = remember {
-        listOf(
-            MarketTicker(
-                "BTC", "Bitcoin", "$96,420", "+2.45%", true,
-                listOf(0.25f, 0.35f, 0.30f, 0.55f, 0.50f, 0.78f, 0.92f),
-                "https://www.tradingview.com/symbols/BTCUSDT/"
-            ),
-            MarketTicker(
-                "ETH", "Ethereum", "$3,410", "+1.82%", true,
-                listOf(0.30f, 0.28f, 0.45f, 0.42f, 0.65f, 0.70f, 0.85f),
-                "https://www.tradingview.com/symbols/ETHUSDT/"
-            ),
-            MarketTicker(
-                "NVDA", "NVIDIA", "$142.60", "-0.64%", false,
-                listOf(0.82f, 0.75f, 0.78f, 0.60f, 0.55f, 0.48f, 0.40f),
-                "https://www.tradingview.com/symbols/NASDAQ-NVDA/"
-            ),
-            MarketTicker(
-                "AAPL", "Apple", "$234.15", "+0.95%", true,
-                listOf(0.40f, 0.45f, 0.42f, 0.58f, 0.62f, 0.74f, 0.80f),
-                "https://www.tradingview.com/symbols/NASDAQ-AAPL/"
-            )
-        )
-    }
 
     val snackbar = remember { SnackbarHostState() }
 
@@ -201,8 +189,7 @@ fun HomeScreen(
                 palette = palette,
                 onHome = {},
                 onSearch = {
-                    viewModel.setSearchQuery("")
-                    onNavigateBrowserView()
+                    onNavigateSearchScreen()
                 },
                 onCenterAction = {
                     viewModel.submitSearch("https://chatgpt.com")
@@ -394,7 +381,7 @@ fun HomeScreen(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { onNavigateBrowserView() },
+                                        .clickable { onNavigateSearchScreen() },
                                     contentAlignment = Alignment.CenterStart
                                 ) {
                                     if (searchQuery.isEmpty()) {
@@ -430,8 +417,8 @@ fun HomeScreen(
 
                                 IconButton(
                                     onClick = {
-                                        viewModel.submitSearch("Voice Search")
-                                        onNavigateBrowserView()
+                                        viewModel.requestVoiceSearch()
+                                        onNavigateSearchScreen()
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
@@ -442,7 +429,9 @@ fun HomeScreen(
                     }
                 }
 
-                if (showCanvasSpeedDial) {
+                // Home Canvas widgets render in the saved layout order.
+                visibleWidgets.forEach { slot ->
+                    if (slot.type == HomeWidgetType.SPEED_DIAL) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             HomeSectionTitle("Favorites", "+ Add", palette) { showAddDial = true }
@@ -519,15 +508,49 @@ fun HomeScreen(
                     }
                 }
 
-                if (showCanvasMarket) {
+                    if (slot.type == HomeWidgetType.MARKET) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             HomeSectionTitle("Market Watch", "Charts", palette) {
                                 viewModel.submitSearch("https://www.tradingview.com")
                                 onNavigateBrowserView()
                             }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isOffline) "Offline · saved ${formatSavedTime(marketUpdatedAt)}" else "Live · updated ${formatSavedTime(marketUpdatedAt)}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isOffline) Color(0xFFF59E0B) else Color(0xFF10B981)
+                                )
+                                if (marketLoading) {
+                                    Text(
+                                        text = "Updating…",
+                                        fontSize = 11.sp,
+                                        color = palette.textSecondary
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Refresh",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.accentPrimary,
+                                        modifier = Modifier.clickable { viewModel.refreshMarket() }
+                                    )
+                                }
+                            }
+                            if (marketQuotes.isEmpty()) {
+                                HomeEmptyCard(
+                                    "No market data yet",
+                                    if (isOffline) "Go online once to load live prices." else "Live prices are loading.",
+                                    palette
+                                )
+                            } else {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(marketWatchList) { ticker ->
+                                items(marketQuotes) { ticker ->
                                     val trendColor = if (ticker.isPositive) Color(0xFF10B981) else Color(0xFFF43F5E)
                                     Box(
                                         modifier = Modifier
@@ -547,7 +570,7 @@ fun HomeScreen(
                                             )
                                             .border(1.dp, palette.glassBorder, RoundedCornerShape(22.dp))
                                             .clickable {
-                                                viewModel.submitSearch(ticker.searchQuery)
+                                                viewModel.submitSearch(ticker.tradingViewUrl)
                                                 onNavigateBrowserView()
                                             }
                                             .padding(14.dp)
@@ -571,7 +594,7 @@ fun HomeScreen(
                                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                                 ) {
                                                     Text(
-                                                        text = ticker.change,
+                                                        text = ticker.changeLabel,
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 10.sp,
                                                         color = trendColor
@@ -595,7 +618,7 @@ fun HomeScreen(
 
                                             Spacer(Modifier.height(8.dp))
                                             Text(
-                                                text = ticker.price,
+                                                text = ticker.priceLabel,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 16.sp,
                                                 color = palette.textPrimary
@@ -604,11 +627,12 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                            }
                         }
                     }
                 }
 
-                if (showCanvasHistory) {
+                    if (slot.type == HomeWidgetType.HISTORY) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             HomeSectionTitle("Recent History", "All", palette) {
@@ -628,7 +652,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (showCanvasBookmarks) {
+                    if (slot.type == HomeWidgetType.BOOKMARKS) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             HomeSectionTitle("Bookmarks", "All (${bookmarks.size})", palette) {
@@ -653,7 +677,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (showCanvasWeb3) {
+                    if (slot.type == HomeWidgetType.WEB3) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             HomeSectionTitle("Web3 Discovery", "Explore", palette) {
@@ -724,6 +748,22 @@ fun HomeScreen(
                         }
                     }
                 }
+                    if (slot.type == HomeWidgetType.CLOCK) {
+                    item {
+                        ClockWidgetCard(palette)
+                    }
+                }
+                    if (slot.type == HomeWidgetType.WEATHER) {
+                    item {
+                        WeatherWidgetCard(viewModel, palette)
+                    }
+                }
+                    if (slot.type == HomeWidgetType.CALENDAR) {
+                    item {
+                        CalendarWidgetCard(palette)
+                    }
+                }
+                }
             }
         }
     }
@@ -749,55 +789,34 @@ fun HomeScreen(
                     color = palette.textPrimary
                 )
                 Text(
-                    text = "Toggle widgets on or off—turn all off for a pure minimal canvas.",
+                    text = "Add, remove, hide and reorder widgets — the layout is saved on this device and restored on restart.",
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
 
-                WidgetToggleRow(
-                    icon = Icons.Outlined.Apps,
-                    title = "Favorites / Speed Dial",
-                    subtitle = "Quick-launch tiles for your top sites",
-                    checked = showCanvasSpeedDial,
-                    palette = palette,
-                    onCheckedChange = { showCanvasSpeedDial = it }
-                )
-
-                WidgetToggleRow(
-                    icon = Icons.Outlined.ShowChart,
-                    title = "Stock & Crypto Market",
-                    subtitle = "Live sparkline cards (BTC, ETH, NVDA, AAPL)",
-                    checked = showCanvasMarket,
-                    palette = palette,
-                    onCheckedChange = { showCanvasMarket = it }
-                )
-
-                WidgetToggleRow(
-                    icon = Icons.Outlined.History,
-                    title = "History",
-                    subtitle = "Recently visited pages",
-                    checked = showCanvasHistory,
-                    palette = palette,
-                    onCheckedChange = { showCanvasHistory = it }
-                )
-
-                WidgetToggleRow(
-                    icon = Icons.Outlined.BookmarkBorder,
-                    title = "Bookmarks",
-                    subtitle = "Your saved favorite pages",
-                    checked = showCanvasBookmarks,
-                    palette = palette,
-                    onCheckedChange = { showCanvasBookmarks = it }
-                )
-
-                WidgetToggleRow(
-                    icon = Icons.Outlined.Explore,
-                    title = "Web3 Discovery",
-                    subtitle = "Decentralized apps & tools",
-                    checked = showCanvasWeb3,
-                    palette = palette,
-                    onCheckedChange = { showCanvasWeb3 = it }
-                )
+                widgetLayout.sortedBy { it.order }.forEachIndexed { index, slot ->
+                    WidgetToggleRow(
+                        icon = when (slot.type) {
+                            HomeWidgetType.SPEED_DIAL -> Icons.Outlined.Apps
+                            HomeWidgetType.MARKET -> Icons.Outlined.ShowChart
+                            HomeWidgetType.HISTORY -> Icons.Outlined.History
+                            HomeWidgetType.BOOKMARKS -> Icons.Outlined.BookmarkBorder
+                            HomeWidgetType.WEB3 -> Icons.Outlined.Explore
+                            HomeWidgetType.CLOCK -> Icons.Outlined.AccessTime
+                            HomeWidgetType.WEATHER -> Icons.Outlined.Cloud
+                            HomeWidgetType.CALENDAR -> Icons.Outlined.CalendarMonth
+                        },
+                        title = slot.type.title,
+                        subtitle = slot.type.subtitle,
+                        checked = slot.visible,
+                        palette = palette,
+                        onCheckedChange = { viewModel.setWidgetVisible(slot.type, it) },
+                        canMoveUp = index > 0,
+                        canMoveDown = index < widgetLayout.lastIndex,
+                        onMoveUp = { viewModel.moveWidgetUp(slot.type) },
+                        onMoveDown = { viewModel.moveWidgetDown(slot.type) }
+                    )
+                }
             }
         }
     }
@@ -1047,7 +1066,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             showMoreMenu = false
-                            showCanvasMarket = true
+                            viewModel.setWidgetVisible(HomeWidgetType.MARKET, true)
                         }
                     )
                     AdaptiveUtilityTile(
@@ -1104,7 +1123,7 @@ fun HomeScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.addSpeedDial(newTitle, newUrl)
-                    showCanvasSpeedDial = true
+                    viewModel.setWidgetVisible(HomeWidgetType.SPEED_DIAL, true)
                     newTitle = ""
                     newUrl = ""
                     showAddDial = false
@@ -1652,7 +1671,11 @@ private fun WidgetToggleRow(
     subtitle: String,
     checked: Boolean,
     palette: HomePalette,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -1671,6 +1694,34 @@ private fun WidgetToggleRow(
             Column(Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary)
                 Text(subtitle, fontSize = 11.sp, color = palette.textSecondary)
+            }
+            if (onMoveUp != null) {
+                IconButton(
+                    onClick = onMoveUp,
+                    enabled = canMoveUp,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Default.ArrowUpward,
+                        contentDescription = "Move up",
+                        tint = if (canMoveUp) palette.accentPrimary else palette.textSecondary.copy(alpha = 0.4f),
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
+            if (onMoveDown != null) {
+                IconButton(
+                    onClick = onMoveDown,
+                    enabled = canMoveDown,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Default.ArrowDownward,
+                        contentDescription = "Move down",
+                        tint = if (canMoveDown) palette.accentPrimary else palette.textSecondary.copy(alpha = 0.4f),
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
             }
             Switch(
                 checked = checked,
@@ -1903,4 +1954,254 @@ private fun HomeRecentRow(
             Text(recent.timestamp, fontSize = 10.sp, color = palette.textSecondary)
         }
     }
+}
+
+/**
+ * Material Glass Clock widget on the Home canvas — time and date,
+ * refreshed every 30 seconds.
+ */
+@Composable
+private fun ClockWidgetCard(palette: HomePalette) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(30_000)
+        }
+    }
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
+    val date = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date(now))
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(22.dp)),
+        shape = RoundedCornerShape(22.dp),
+        color = palette.surfaceElevated
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Outlined.AccessTime,
+                contentDescription = null,
+                tint = palette.accentPrimary,
+                modifier = Modifier.size(30.dp)
+            )
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(
+                    time,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = palette.textPrimary
+                )
+                Text(date, fontSize = 12.sp, color = palette.textSecondary)
+            }
+        }
+    }
+}
+
+/**
+ * Material Glass Weather widget on the Home canvas — live weather
+ * for the city picked in Settings, with the last saved data while
+ * offline. Tap Refresh to fetch it again.
+ */
+@Composable
+private fun WeatherWidgetCard(viewModel: BrowserViewModel, palette: HomePalette) {
+    val weather by viewModel.weather.collectAsState()
+    val weatherCity by viewModel.weatherCity.collectAsState()
+    val isOffline by viewModel.isOffline.collectAsState()
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(22.dp)),
+        shape = RoundedCornerShape(22.dp),
+        color = palette.surfaceElevated
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.Cloud,
+                    contentDescription = null,
+                    tint = palette.accentPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Weather · $weatherCity",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = palette.textPrimary
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "Refresh",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.accentPrimary,
+                    modifier = Modifier.clickable { viewModel.refreshWeather() }
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            val current = weather
+            if (current != null) {
+                Text(
+                    current.temperatureLabel,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = current.condition +
+                        if (isOffline) " · saved ${current.updatedLabel}" else " · updated ${current.updatedLabel}",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+                val details = buildString {
+                    current.humidity?.let { append("Humidity $it%") }
+                    current.windKph?.let {
+                        if (isNotEmpty()) append(" · ")
+                        append("Wind ${String.format(Locale.US, "%.0f", it)} km/h")
+                    }
+                }
+                if (details.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(details, fontSize = 11.sp, color = palette.textSecondary)
+                }
+            } else {
+                Text(
+                    "Weather not loaded yet — tap Refresh.",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Material Glass Calendar widget on the Home canvas — today's
+ * events from the system calendar (needs calendar permission).
+ */
+@Composable
+private fun CalendarWidgetCard(palette: HomePalette) {
+    val context = LocalContext.current
+    val today = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+    val hasPermission = ContextCompat.checkSelfPermission(
+        context, Manifest.permission.READ_CALENDAR
+    ) == PackageManager.PERMISSION_GRANTED
+    val events by rememberTodayEvents()
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(22.dp)),
+        shape = RoundedCornerShape(22.dp),
+        color = palette.surfaceElevated
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.CalendarMonth,
+                    contentDescription = null,
+                    tint = palette.accentPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Today",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = palette.textPrimary
+                )
+                Spacer(Modifier.weight(1f))
+                Text(today, fontSize = 12.sp, color = palette.textSecondary)
+            }
+            Spacer(Modifier.height(10.dp))
+            when {
+                !hasPermission -> Text(
+                    "Calendar permission needed — allow it when the app asks, to see today's events here.",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+                events.isEmpty() -> Text(
+                    "No events today.",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+                else -> events.take(4).forEach { event ->
+                    Row(
+                        Modifier.padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            event.timeLabel,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.accentPrimary
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            event.title,
+                            fontSize = 13.sp,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class CalendarDayEvent(val title: String, val timeLabel: String)
+
+@Composable
+private fun rememberTodayEvents(): State<List<CalendarDayEvent>> {
+    val context = LocalContext.current
+    return produceState(initialValue = emptyList(), context) {
+        value = withContext(Dispatchers.IO) { readTodayEvents(context) }
+    }
+}
+
+private fun readTodayEvents(context: Context): List<CalendarDayEvent> {
+    val calendar = Calendar.getInstance()
+    calendar.set(Calendar.HOUR_OF_DAY, 0)
+    calendar.set(Calendar.MINUTE, 0)
+    calendar.set(Calendar.SECOND, 0)
+    calendar.set(Calendar.MILLISECOND, 0)
+    val begin = calendar.timeInMillis
+    val end = begin + 24L * 60 * 60 * 1000
+
+    val uri = CalendarContract.Instances.getContentUri(begin, end)
+    val projection = arrayOf(
+        CalendarContract.Instances.TITLE,
+        CalendarContract.Instances.BEGIN,
+        CalendarContract.Instances.ALL_DAY
+    )
+    val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    val out = ArrayList<CalendarDayEvent>()
+    runCatching {
+        context.contentResolver.query(
+            uri, projection, null, null,
+            "${CalendarContract.Instances.BEGIN} ASC"
+        )?.use { cursor ->
+            val titleIndex = cursor.getColumnIndex(CalendarContract.Instances.TITLE)
+            val beginIndex = cursor.getColumnIndex(CalendarContract.Instances.BEGIN)
+            val allDayIndex = cursor.getColumnIndex(CalendarContract.Instances.ALL_DAY)
+            while (cursor.moveToNext()) {
+                val title = if (titleIndex >= 0) cursor.getString(titleIndex) else null
+                if (title.isNullOrBlank()) continue
+                val allDay = allDayIndex >= 0 && cursor.getInt(allDayIndex) == 1
+                val timeLabel = if (allDay || beginIndex < 0) {
+                    "All day"
+                } else {
+                    timeFormat.format(Date(cursor.getLong(beginIndex)))
+                }
+                out += CalendarDayEvent(title, timeLabel)
+            }
+        }
+    }
+    return out
 }

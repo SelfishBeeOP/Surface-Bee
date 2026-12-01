@@ -73,5 +73,8 @@ dependencies {
 
     implementation("androidx.datastore:datastore-preferences:1.2.0")
 
+    // Home-screen widgets (Clock, Weather, Calendar) via Glance
+    implementation("androidx.glance:glance-appwidget:1.1.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
