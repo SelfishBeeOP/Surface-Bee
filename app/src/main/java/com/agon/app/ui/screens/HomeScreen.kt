@@ -1,9 +1,17 @@
 package com.agon.app.ui.screens
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,12 +36,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -183,7 +196,7 @@ fun HomeScreen(
         containerColor = palette.baseBg,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            LiquidFrostedBottomBar(
+            FrostedGlassyReflectionBottomBar(
                 isDark = isDark,
                 palette = palette,
                 onHome = {},
@@ -245,7 +258,6 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Top Bar
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -308,7 +320,6 @@ fun HomeScreen(
                     }
                 }
 
-                // 2. Greeting ("Hi [Name]!") + Search Bar Directly Below It
                 item {
                     Column(
                         modifier = Modifier
@@ -428,7 +439,6 @@ fun HomeScreen(
                     }
                 }
 
-                // 3. Customizable Widgets Below Search Bar
                 if (showCanvasSpeedDial) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1374,8 +1384,11 @@ private fun GlassIconPill(
     }
 }
 
+/**
+ * Clear Frosted Glassy White Bottom Bar with Interactive Touch/Drag Reflection
+ */
 @Composable
-private fun LiquidFrostedBottomBar(
+private fun FrostedGlassyReflectionBottomBar(
     isDark: Boolean,
     palette: HomePalette,
     onHome: () -> Unit,
@@ -1385,88 +1398,149 @@ private fun LiquidFrostedBottomBar(
     onApps: () -> Unit
 ) {
     var selectedIndex by remember { mutableIntStateOf(0) }
-    val barShape = RoundedCornerShape(32.dp)
+    var barSize by remember { mutableStateOf(IntSize.Zero) }
+    var touchX by remember { mutableFloatStateOf(0f) }
+    var touchY by remember { mutableFloatStateOf(0f) }
+    var isTouching by remember { mutableStateOf(false) }
 
-    val liquidBodyBrush = if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF25304A).copy(alpha = 0.78f),
-                Color(0xFF141B2B).copy(alpha = 0.90f),
-                Color(0xFF0D111C).copy(alpha = 0.95f)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.94f),
-                Color(0xFFF1F5FB).copy(alpha = 0.86f),
-                Color(0xFFE5EDF9).copy(alpha = 0.92f)
-            )
-        )
-    }
+    val animatedTouchX by animateFloatAsState(
+        targetValue = if (barSize.width > 0) {
+            if (isTouching) touchX else barSize.width * 0.5f
+        } else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "reflectionX"
+    )
+    val animatedTouchY by animateFloatAsState(
+        targetValue = if (barSize.height > 0) {
+            if (isTouching) touchY else barSize.height * 0.25f
+        } else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "reflectionY"
+    )
+    val reflectionAlpha by animateFloatAsState(
+        targetValue = if (isTouching) 0.55f else 0.22f,
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        label = "reflectionAlpha"
+    )
 
-    val liquidRimBrush = if (isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.36f),
-                Color(0xFF60A5FA).copy(alpha = 0.16f),
-                Color.White.copy(alpha = 0.06f),
-                Color.White.copy(alpha = 0.20f)
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White,
-                Color(0xFF2563EB).copy(alpha = 0.16f),
-                Color(0xFFCBD5E1).copy(alpha = 0.45f),
-                Color.White.copy(alpha = 0.90f)
-            )
-        )
-    }
+    val barShape = RoundedCornerShape(30.dp)
 
-    val topSheenBrush = Brush.verticalGradient(
+    val frostyWhiteBody = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.16f else 0.72f),
-            Color.Transparent
+            Color.White.copy(alpha = if (isDark) 0.24f else 0.78f),
+            Color.White.copy(alpha = if (isDark) 0.14f else 0.62f),
+            Color.White.copy(alpha = if (isDark) 0.18f else 0.70f)
         )
     )
+
+    val glassEdgeBrush = Brush.linearGradient(
+        colors = listOf(
+            Color.White.copy(alpha = if (isDark) 0.55f else 0.95f),
+            Color.White.copy(alpha = if (isDark) 0.15f else 0.55f),
+            Color.White.copy(alpha = if (isDark) 0.35f else 0.85f)
+        )
+    )
+
+    val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.graphicsLayer {
+            renderEffect = RenderEffect
+                .createBlurEffect(18f, 18f, Shader.TileMode.CLAMP)
+                .asComposeRenderEffect()
+        }
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
+            .onSizeChanged {
+                barSize = it
+                if (touchX == 0f) {
+                    touchX = it.width * 0.5f
+                    touchY = it.height * 0.25f
+                }
+            }
             .shadow(
-                elevation = if (isDark) 20.dp else 12.dp,
+                elevation = if (isDark) 14.dp else 8.dp,
                 shape = barShape,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.6f else 0.15f),
-                spotColor = Color(0xFF3B82F6).copy(alpha = if (isDark) 0.24f else 0.14f)
+                ambientColor = Color.Black.copy(alpha = 0.25f)
             )
             .clip(barShape)
-            .background(liquidBodyBrush)
-            .border(width = 1.2.dp, brush = liquidRimBrush, shape = barShape)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = { offset ->
+                        touchX = offset.x
+                        touchY = offset.y
+                        isTouching = true
+                        tryAwaitRelease()
+                        isTouching = false
+                    }
+                )
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        touchX = offset.x
+                        touchY = offset.y
+                        isTouching = true
+                    },
+                    onDragEnd = { isTouching = false },
+                    onDragCancel = { isTouching = false },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        touchX = change.position.x
+                        touchY = change.position.y
+                    }
+                )
+            }
     ) {
+        // Frosted Glassy White Layer
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(22.dp)
-                .align(Alignment.TopCenter)
-                .background(topSheenBrush)
+                .matchParentSize()
+                .then(blurModifier)
+                .background(frostyWhiteBody)
+        )
+
+        // Interactive Finger Reflection Highlight on the Glass
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val radius = (size.width * 0.34f).coerceAtLeast(120f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = reflectionAlpha),
+                        Color.White.copy(alpha = reflectionAlpha * 0.45f),
+                        Color.Transparent
+                    ),
+                    center = Offset(animatedTouchX, animatedTouchY),
+                    radius = radius
+                ),
+                radius = radius,
+                center = Offset(animatedTouchX, animatedTouchY)
+            )
+        }
+
+        // Crisp Glass Rim Border (No heavy inner pill around items)
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .border(width = 1.1.dp, brush = glassEdgeBrush, shape = barShape)
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LiquidNavSlot(
+            CleanGlassNavItem(
                 icon = if (selectedIndex == 0) Icons.Filled.Home else Icons.Outlined.Home,
                 label = "Home",
-                activeTint = Color(0xFF38BDF8),
+                activeTint = Color(0xFF2563EB),
                 selected = selectedIndex == 0,
-                isDark = isDark,
                 palette = palette,
                 onClick = {
                     selectedIndex = 0
@@ -1474,12 +1548,11 @@ private fun LiquidFrostedBottomBar(
                 }
             )
 
-            LiquidNavSlot(
+            CleanGlassNavItem(
                 icon = Icons.Outlined.Search,
                 label = "Search",
-                activeTint = Color(0xFF60A5FA),
+                activeTint = Color(0xFF3B82F6),
                 selected = selectedIndex == 1,
-                isDark = isDark,
                 palette = palette,
                 onClick = {
                     selectedIndex = 1
@@ -1489,24 +1562,17 @@ private fun LiquidFrostedBottomBar(
 
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(46.dp)
                     .shadow(
-                        elevation = 12.dp,
+                        elevation = 10.dp,
                         shape = CircleShape,
-                        spotColor = Color(0xFF9333EA).copy(alpha = 0.65f)
+                        spotColor = Color(0xFF9333EA).copy(alpha = 0.55f)
                     )
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
                             colors = listOf(Color(0xFFA855F7), Color(0xFF6D28D9))
                         )
-                    )
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.7f), Color.Transparent)
-                        ),
-                        shape = CircleShape
                     )
                     .clickable { onCenterAction() },
                 contentAlignment = Alignment.Center
@@ -1515,16 +1581,15 @@ private fun LiquidFrostedBottomBar(
                     imageVector = Icons.Default.AutoAwesome,
                     contentDescription = "Quick Actions",
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
 
-            LiquidNavSlot(
+            CleanGlassNavItem(
                 icon = Icons.Outlined.Tab,
                 label = "Tabs",
-                activeTint = Color(0xFFC084FC),
+                activeTint = Color(0xFF9333EA),
                 selected = selectedIndex == 3,
-                isDark = isDark,
                 palette = palette,
                 onClick = {
                     selectedIndex = 3
@@ -1532,12 +1597,11 @@ private fun LiquidFrostedBottomBar(
                 }
             )
 
-            LiquidNavSlot(
+            CleanGlassNavItem(
                 icon = Icons.Outlined.GridView,
                 label = "Apps",
-                activeTint = Color(0xFF818CF8),
+                activeTint = Color(0xFF6366F1),
                 selected = selectedIndex == 4,
-                isDark = isDark,
                 palette = palette,
                 onClick = {
                     selectedIndex = 4
@@ -1549,57 +1613,24 @@ private fun LiquidFrostedBottomBar(
 }
 
 @Composable
-private fun LiquidNavSlot(
+private fun CleanGlassNavItem(
     icon: ImageVector,
     label: String,
     activeTint: Color,
     selected: Boolean,
-    isDark: Boolean,
     palette: HomePalette,
     onClick: () -> Unit
 ) {
-    val pillShape = RoundedCornerShape(20.dp)
-    val contentTint = if (selected) activeTint else palette.textSecondary
-
-    val activePillBg = if (selected) {
-        if (isDark) {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.18f),
-                    activeTint.copy(alpha = 0.16f)
-                )
-            )
-        } else {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.95f),
-                    activeTint.copy(alpha = 0.12f)
-                )
-            )
-        }
-    } else {
-        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-    }
-
-    val activePillBorder = if (selected) {
-        if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.90f)
-    } else {
-        Color.Transparent
-    }
+    val contentTint = if (selected) activeTint else palette.textPrimary.copy(alpha = 0.72f)
 
     Column(
         modifier = Modifier
-            .clip(pillShape)
-            .background(activePillBg)
-            .then(
-                if (selected) Modifier.border(1.dp, activePillBorder, pillShape)
-                else Modifier
-            )
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = label, tint = contentTint, modifier = Modifier.size(21.dp))
+        Icon(icon, contentDescription = label, tint = contentTint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(2.dp))
         Text(
             text = label,
