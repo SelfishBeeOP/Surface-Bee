@@ -1,5 +1,13 @@
 package com.agon.app.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.agon.app.data.BrowserDataSerializer
+import com.agon.app.data.BrowserPreferences
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModel
 import com.agon.app.data.BookmarkItem
 import com.agon.app.data.DAppItem
