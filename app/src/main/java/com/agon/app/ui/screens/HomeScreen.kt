@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -246,7 +245,7 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Top Bar: Colorful Profile Avatar + Customize, Theme, Settings
+                // 1. Top Bar
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -271,16 +270,16 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Person,
+                                imageVector = Icons.Filled.Person,
                                 contentDescription = "Profile",
                                 tint = Color.White,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(21.dp)
                             )
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             GlassIconPill(
-                                icon = Icons.Rounded.DashboardCustomize,
+                                icon = Icons.Outlined.DashboardCustomize,
                                 contentDescription = "Customize Home Widgets",
                                 tint = Color(0xFF38BDF8),
                                 palette = palette
@@ -289,7 +288,7 @@ fun HomeScreen(
                             }
 
                             GlassIconPill(
-                                icon = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                                 contentDescription = "Toggle Day/Night",
                                 tint = if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
                                 palette = palette
@@ -298,7 +297,7 @@ fun HomeScreen(
                             }
 
                             GlassIconPill(
-                                icon = Icons.Rounded.Settings,
+                                icon = Icons.Outlined.Settings,
                                 contentDescription = "Settings",
                                 tint = Color(0xFFC084FC),
                                 palette = palette
@@ -430,7 +429,6 @@ fun HomeScreen(
                 }
 
                 // 3. Customizable Widgets Below Search Bar
-
                 if (showCanvasSpeedDial) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -744,44 +742,49 @@ fun HomeScreen(
                 )
 
                 WidgetToggleRow(
-                    icon = Icons.Rounded.Apps,
+                    icon = Icons.Outlined.Apps,
                     title = "Favorites / Speed Dial",
                     subtitle = "Quick-launch tiles for your top sites",
                     checked = showCanvasSpeedDial,
-                    palette = palette
-                ) { showCanvasSpeedDial = it }
+                    palette = palette,
+                    onCheckedChange = { showCanvasSpeedDial = it }
+                )
 
                 WidgetToggleRow(
-                    icon = Icons.Rounded.ShowChart,
+                    icon = Icons.Outlined.ShowChart,
                     title = "Stock & Crypto Market",
                     subtitle = "Live sparkline cards (BTC, ETH, NVDA, AAPL)",
                     checked = showCanvasMarket,
-                    palette = palette
-                ) { showCanvasMarket = it }
+                    palette = palette,
+                    onCheckedChange = { showCanvasMarket = it }
+                )
 
                 WidgetToggleRow(
-                    icon = Icons.Rounded.History,
+                    icon = Icons.Outlined.History,
                     title = "History",
                     subtitle = "Recently visited pages",
                     checked = showCanvasHistory,
-                    palette = palette
-                ) { showCanvasHistory = it }
+                    palette = palette,
+                    onCheckedChange = { showCanvasHistory = it }
+                )
 
                 WidgetToggleRow(
-                    icon = Icons.Rounded.Bookmarks,
+                    icon = Icons.Outlined.BookmarkBorder,
                     title = "Bookmarks",
                     subtitle = "Your saved favorite pages",
                     checked = showCanvasBookmarks,
-                    palette = palette
-                ) { showCanvasBookmarks = it }
+                    palette = palette,
+                    onCheckedChange = { showCanvasBookmarks = it }
+                )
 
                 WidgetToggleRow(
-                    icon = Icons.Rounded.Explore,
+                    icon = Icons.Outlined.Explore,
                     title = "Web3 Discovery",
                     subtitle = "Decentralized apps & tools",
                     checked = showCanvasWeb3,
-                    palette = palette
-                ) { showCanvasWeb3 = it }
+                    palette = palette,
+                    onCheckedChange = { showCanvasWeb3 = it }
+                )
             }
         }
     }
@@ -934,7 +937,7 @@ fun HomeScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Rounded.Settings,
+                                Icons.Outlined.Settings,
                                 contentDescription = "Settings",
                                 tint = Color(0xFFC084FC)
                             )
@@ -954,7 +957,7 @@ fun HomeScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Rounded.Person,
+                                Icons.Outlined.Person,
                                 contentDescription = "Account",
                                 tint = Color(0xFF38BDF8)
                             )
@@ -967,36 +970,39 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AdaptiveSheetMiniAction(
-                        icon = Icons.Rounded.Download,
+                        icon = Icons.Outlined.Download,
                         label = "Downloads",
                         iconTint = Color(0xFF38BDF8),
                         palette = palette,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        showMoreMenu = false
-                        viewModel.submitSearch("chrome://downloads")
-                        onNavigateBrowserView()
-                    }
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showMoreMenu = false
+                            viewModel.submitSearch("chrome://downloads")
+                            onNavigateBrowserView()
+                        }
+                    )
                     AdaptiveSheetMiniAction(
-                        icon = Icons.Rounded.History,
+                        icon = Icons.Outlined.History,
                         label = "History",
                         iconTint = Color(0xFFF59E0B),
                         palette = palette,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        showMoreMenu = false
-                        showHistorySheet = true
-                    }
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showMoreMenu = false
+                            showHistorySheet = true
+                        }
+                    )
                     AdaptiveSheetMiniAction(
-                        icon = Icons.Rounded.Bookmarks,
+                        icon = Icons.Outlined.BookmarkBorder,
                         label = "Bookmarks",
                         iconTint = Color(0xFFA855F7),
                         palette = palette,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        showMoreMenu = false
-                        showBookmarksSheet = true
-                    }
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showMoreMenu = false
+                            showBookmarksSheet = true
+                        }
+                    )
                 }
 
                 Text(
@@ -1009,28 +1015,50 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AdaptiveUtilityTile(Icons.Rounded.DashboardCustomize, "Widgets", Color(0xFF38BDF8), palette, Modifier.weight(1f)) {
-                        showMoreMenu = false
-                        showWidgetCustomizer = true
-                    }
-                    AdaptiveUtilityTile(Icons.Rounded.ShowChart, "Markets", Color(0xFF10B981), palette, Modifier.weight(1f)) {
-                        showMoreMenu = false
-                        showCanvasMarket = true
-                    }
-                    AdaptiveUtilityTile(Icons.Rounded.AddLink, "Add Dial", Color(0xFFF59E0B), palette, Modifier.weight(1f)) {
-                        showMoreMenu = false
-                        showAddDial = true
-                    }
                     AdaptiveUtilityTile(
-                        if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        if (isDark) "Day Mode" else "Night Mode",
-                        if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
-                        palette,
-                        Modifier.weight(1f)
-                    ) {
-                        viewModel.setThemeMode(if (isDark) ThemeMode.LIGHT else ThemeMode.DARK)
-                        showMoreMenu = false
-                    }
+                        icon = Icons.Outlined.DashboardCustomize,
+                        label = "Widgets",
+                        iconTint = Color(0xFF38BDF8),
+                        palette = palette,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showMoreMenu = false
+                            showWidgetCustomizer = true
+                        }
+                    )
+                    AdaptiveUtilityTile(
+                        icon = Icons.Outlined.ShowChart,
+                        label = "Markets",
+                        iconTint = Color(0xFF10B981),
+                        palette = palette,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showMoreMenu = false
+                            showCanvasMarket = true
+                        }
+                    )
+                    AdaptiveUtilityTile(
+                        icon = Icons.Outlined.AddLink,
+                        label = "Add Dial",
+                        iconTint = Color(0xFFF59E0B),
+                        palette = palette,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showMoreMenu = false
+                            showAddDial = true
+                        }
+                    )
+                    AdaptiveUtilityTile(
+                        icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        label = if (isDark) "Day Mode" else "Night Mode",
+                        iconTint = if (isDark) Color(0xFFFBBF24) else Color(0xFF6366F1),
+                        palette = palette,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.setThemeMode(if (isDark) ThemeMode.LIGHT else ThemeMode.DARK)
+                            showMoreMenu = false
+                        }
+                    )
                 }
             }
         }
@@ -1213,7 +1241,10 @@ private fun GoogleLensIcon(modifier: Modifier = Modifier) {
         drawCircle(
             color = green,
             radius = size.minDimension * 0.085f,
-            center = Offset(size.width - pad - size.minDimension * 0.06f, size.height - pad - size.minDimension * 0.06f)
+            center = Offset(
+                size.width - pad - size.minDimension * 0.06f,
+                size.height - pad - size.minDimension * 0.06f
+            )
         )
     }
 }
@@ -1338,7 +1369,7 @@ private fun GlassIconPill(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
     }
 }
@@ -1426,17 +1457,17 @@ private fun LiquidFrostedBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 7.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             LiquidNavSlot(
-                icon = if (selectedIndex == 0) Icons.Rounded.Home else Icons.Outlined.Home,
+                icon = if (selectedIndex == 0) Icons.Filled.Home else Icons.Outlined.Home,
                 label = "Home",
                 activeTint = Color(0xFF38BDF8),
-                idleTint = if (isDark) Color(0xFF7DD3FC).copy(alpha = 0.72f) else Color(0xFF0284C7).copy(alpha = 0.75f),
                 selected = selectedIndex == 0,
                 isDark = isDark,
+                palette = palette,
                 onClick = {
                     selectedIndex = 0
                     onHome()
@@ -1444,12 +1475,12 @@ private fun LiquidFrostedBottomBar(
             )
 
             LiquidNavSlot(
-                icon = if (selectedIndex == 1) Icons.Rounded.Search else Icons.Outlined.Search,
+                icon = Icons.Outlined.Search,
                 label = "Search",
                 activeTint = Color(0xFF60A5FA),
-                idleTint = if (isDark) Color(0xFF93C5FD).copy(alpha = 0.72f) else Color(0xFF2563EB).copy(alpha = 0.75f),
                 selected = selectedIndex == 1,
                 isDark = isDark,
+                palette = palette,
                 onClick = {
                     selectedIndex = 1
                     onSearch()
@@ -1481,7 +1512,7 @@ private fun LiquidFrostedBottomBar(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
+                    imageVector = Icons.Default.AutoAwesome,
                     contentDescription = "Quick Actions",
                     tint = Color.White,
                     modifier = Modifier.size(22.dp)
@@ -1489,12 +1520,12 @@ private fun LiquidFrostedBottomBar(
             }
 
             LiquidNavSlot(
-                icon = if (selectedIndex == 3) Icons.Rounded.Tab else Icons.Outlined.Tab,
+                icon = Icons.Outlined.Tab,
                 label = "Tabs",
                 activeTint = Color(0xFFC084FC),
-                idleTint = if (isDark) Color(0xFFD8B4FE).copy(alpha = 0.72f) else Color(0xFF7E22CE).copy(alpha = 0.75f),
                 selected = selectedIndex == 3,
                 isDark = isDark,
+                palette = palette,
                 onClick = {
                     selectedIndex = 3
                     onTabs()
@@ -1502,12 +1533,12 @@ private fun LiquidFrostedBottomBar(
             )
 
             LiquidNavSlot(
-                icon = if (selectedIndex == 4) Icons.Rounded.GridView else Icons.Outlined.GridView,
+                icon = Icons.Outlined.GridView,
                 label = "Apps",
-                activeTint = Color(0xFF34D399),
-                idleTint = if (isDark) Color(0xFF6EE7B7).copy(alpha = 0.72f) else Color(0xFF059669).copy(alpha = 0.75f),
+                activeTint = Color(0xFF818CF8),
                 selected = selectedIndex == 4,
                 isDark = isDark,
+                palette = palette,
                 onClick = {
                     selectedIndex = 4
                     onApps()
@@ -1517,3 +1548,324 @@ private fun LiquidFrostedBottomBar(
     }
 }
 
+@Composable
+private fun LiquidNavSlot(
+    icon: ImageVector,
+    label: String,
+    activeTint: Color,
+    selected: Boolean,
+    isDark: Boolean,
+    palette: HomePalette,
+    onClick: () -> Unit
+) {
+    val pillShape = RoundedCornerShape(20.dp)
+    val contentTint = if (selected) activeTint else palette.textSecondary
+
+    val activePillBg = if (selected) {
+        if (isDark) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.18f),
+                    activeTint.copy(alpha = 0.16f)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.95f),
+                    activeTint.copy(alpha = 0.12f)
+                )
+            )
+        }
+    } else {
+        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+    }
+
+    val activePillBorder = if (selected) {
+        if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.90f)
+    } else {
+        Color.Transparent
+    }
+
+    Column(
+        modifier = Modifier
+            .clip(pillShape)
+            .background(activePillBg)
+            .then(
+                if (selected) Modifier.border(1.dp, activePillBorder, pillShape)
+                else Modifier
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = label, tint = contentTint, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = contentTint
+        )
+    }
+}
+
+@Composable
+private fun WidgetToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    palette: HomePalette,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceElevated,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = palette.accentPrimary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary)
+                Text(subtitle, fontSize = 11.sp, color = palette.textSecondary)
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdaptiveSheetMiniAction(
+    icon: ImageVector,
+    label: String,
+    iconTint: Color,
+    palette: HomePalette,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceElevated,
+        modifier = modifier
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
+            .clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.textPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdaptiveUtilityTile(
+    icon: ImageVector,
+    label: String,
+    iconTint: Color,
+    palette: HomePalette,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier.clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = palette.surfaceElevated,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            fontSize = 11.sp,
+            color = palette.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun HomeSectionTitle(
+    title: String,
+    action: String?,
+    palette: HomePalette,
+    onAction: (() -> Unit)?
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.textPrimary
+        )
+        if (action != null && onAction != null) {
+            Text(
+                action,
+                modifier = Modifier.clickable { onAction() },
+                color = palette.accentPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeEmptyCard(title: String, subtitle: String, palette: HomePalette) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceElevated
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, fontSize = 12.sp, color = palette.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun HomeBookmarkRow(
+    bookmark: BookmarkItem,
+    palette: HomePalette,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceElevated
+    ) {
+        Row(
+            Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Bookmark, contentDescription = null, tint = palette.accentPrimary)
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    bookmark.title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    bookmark.url,
+                    fontSize = 11.sp,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Remove",
+                    tint = palette.textSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRecentRow(
+    recent: RecentVisitedItem,
+    palette: HomePalette,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, palette.glassBorder, RoundedCornerShape(18.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceElevated
+    ) {
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(palette.accentPrimary.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(recent.faviconText, color = palette.accentPrimary, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    recent.title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    recent.url,
+                    fontSize = 11.sp,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(recent.timestamp, fontSize = 10.sp, color = palette.textSecondary)
+        }
+    }
+}
