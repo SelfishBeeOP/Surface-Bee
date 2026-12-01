@@ -1,9 +1,20 @@
 package com.agon.app.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.agon.app.data.BookmarkItem
+import com.agon.app.data.BrowserPreferences
 import com.agon.app.data.DAppItem
 import com.agon.app.data.GlassTint
+import com.agon.app.data.HomeWidgetLayout
+import com.agon.app.data.HomeWidgetSlot
+import com.agon.app.data.HomeWidgetType
+import com.agon.app.data.MarketQuote
+import com.agon.app.data.MarketRepository
 import com.agon.app.data.MockData
 import com.agon.app.data.RecentVisitedItem
 import com.agon.app.data.SearchEngine
@@ -14,17 +25,38 @@ import com.agon.app.data.ToolbarActionEnum
 import com.agon.app.data.ToolbarGlassConfig
 import com.agon.app.data.ToolbarPosition
 import com.agon.app.data.ToolbarSize
+import com.agon.app.data.WeatherNow
+import com.agon.app.data.WeatherRepository
 import com.agon.app.data.WebPageState
 import com.agon.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
-class BrowserViewModel : ViewModel() {
+/**
+ * Single source of truth for the browser UI.
+ *
+ * Everything the user expects to survive a restart — Speed Dial,
+ * Bookmarks, History, open Tabs, Search Engine, Theme Mode, section
+ * visibility and the Home Canvas widget layout — is restored from
+ * DataStore in [init] and saved back on every change. Market prices
+ * and Weather are fetched live and cached, so offline the app shows
+ * the last saved data with its saved time.
+ */
+class BrowserViewModel(
+    application: Application,
+    private val preferences: BrowserPreferences,
+    private val marketRepository: MarketRepository,
+    private val weatherRepository: WeatherRepository
+) : AndroidViewModel(application) {
 
     private val defaultHomeUrl = "https://www.google.com"
+
+    private val connectivityManager =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
     // Theme & Home Search State
     private val _themeMode = MutableStateFlow(ThemeMode.DARK)
@@ -32,6 +64,13 @@ class BrowserViewModel : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    // Restore / offline state
+    private val _isDataLoaded = MutableStateFlow(false)
+    val isDataLoaded: StateFlow<Boolean> = _isDataLoaded.asStateFlow()
+
+    private val _isOffline = MutableStateFlow(false)
+    val isOffline: StateFlow<Boolean> = _isOffline.asStateFlow()
 
     // Home Screen Lists
     private val _speedDials = MutableStateFlow(MockData.defaultSpeedDials)
@@ -51,6 +90,31 @@ class BrowserViewModel : ViewModel() {
 
     private val _sectionVisibility = MutableStateFlow(SectionVisibility())
     val sectionVisibility: StateFlow<SectionVisibility> = _sectionVisibility.asStateFlow()
+
+    // Home Canvas widget layout (Add / Remove / Hide / Show / reorder)
+    private val _widgetLayout = MutableStateFlow(HomeWidgetLayout.defaults())
+    val widgetLayout: StateFlow<List<HomeWidgetSlot>> = _widgetLayout.asStateFlow()
+
+    // Live Market
+    private val _marketQuotes = MutableStateFlow<List<MarketQuote>>(emptyList())
+    val marketQuotes: StateFlow<List<MarketQuote>> = _marketQuotes.asStateFlow()
+
+    private val _marketUpdatedAt = MutableStateFlow(0L)
+    val marketUpdatedAt: StateFlow<Long> = _marketUpdatedAt.asStateFlow()
+
+    private val _marketLoading = MutableStateFlow(false)
+    val marketLoading: StateFlow<Boolean> = _marketLoading.asStateFlow()
+
+    // Live Weather
+    private val _weather = MutableStateFlow<WeatherNow?>(null)
+    val weather: StateFlow<WeatherNow?> = _weather.asStateFlow()
+
+    private val _weatherCity = MutableStateFlow("Dhaka")
+    val weatherCity: StateFlow<String> = _weatherCity.asStateFlow()
+
+    // Voice search: Home mic sets this, SearchScreen consumes it once.
+    private val _voiceSearchRequested = MutableStateFlow(false)
+    val voiceSearchRequested: StateFlow<Boolean> = _voiceSearchRequested.asStateFlow()
 
     // Tabs & Active Browser State
     private val _tabs = MutableStateFlow(MockData.initialTabs)
@@ -111,9 +175,177 @@ class BrowserViewModel : ViewModel() {
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            val wasOffline = _isOffline.value
+            _isOffline.value = false
+            if (wasOffline) {
+                // Back online: refresh live data quietly.
+                viewModelScope.launch {
+                    refreshMarketQuietly()
+                    refreshWeatherQuietly()
+                }
+            }
+        }
+
+        override fun onLost(network: Network) {
+            _isOffline.value = true
+        }
+    }
+
+    init {
+        _isOffline.value = connectivityManager.activeNetwork == null
+        connectivityManager.registerDefaultNetworkCallback(networkCallback)
+        viewModelScope.launch {
+            restoreSavedData()
+            _isDataLoaded.value = true
+            if (_isOffline.value) {
+                loadCachedMarketAndWeather()
+            } else {
+                refreshMarketQuietly()
+                refreshWeatherQuietly()
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        connectivityManager.unregisterNetworkCallback(networkCallback)
+    }
+
+    /** Restores everything saved in DataStore — the restart restore. */
+    private suspend fun restoreSavedData() {
+        _speedDials.value = preferences.loadSpeedDials()
+        _bookmarks.value = preferences.loadBookmarks()
+        _recents.value = preferences.loadHistory()
+        _searchEngine.value = preferences.loadSearchEngine()
+        _themeMode.value = preferences.loadThemeMode()
+        _sectionVisibility.value = preferences.loadSectionVisibility()
+        _widgetLayout.value = preferences.loadWidgetLayout()
+        _weatherCity.value = preferences.loadWeatherCity()
+
+        val savedTabs = preferences.loadTabs()
+        if (savedTabs.isNotEmpty()) {
+            val savedActiveId = preferences.loadActiveTabId()
+            val active = savedTabs.firstOrNull { it.id == savedActiveId }
+                ?: savedTabs.firstOrNull { it.isActive }
+                ?: savedTabs.first()
+            _tabs.value = savedTabs.map { it.copy(isActive = it.id == active.id) }
+            _tabCount.value = savedTabs.size
+            _activeTabId.value = active.id
+            _activeTabUrl.value = active.url
+            _activeTabTitle.value = active.title
+            _isBookmarked.value = _bookmarks.value.any { it.url == active.url }
+        }
+    }
+
+    private suspend fun loadCachedMarketAndWeather() {
+        _marketQuotes.value = marketRepository.loadCachedQuotes()
+        _marketUpdatedAt.value = marketRepository.lastUpdatedAtMillis()
+        _weather.value = weatherRepository.loadCached()
+    }
+
+    // ---- Live Market & Weather ----
+
+    fun refreshMarket() {
+        viewModelScope.launch {
+            if (_isOffline.value) {
+                showToast("Offline — showing last saved prices")
+                loadCachedMarketAndWeather()
+                return@launch
+            }
+            _marketLoading.value = true
+            runCatching { marketRepository.refreshQuotes() }
+                .onSuccess { quotes ->
+                    _marketQuotes.value = quotes
+                    _marketUpdatedAt.value = System.currentTimeMillis()
+                }
+                .onFailure {
+                    _marketQuotes.value = marketRepository.loadCachedQuotes()
+                    _marketUpdatedAt.value = marketRepository.lastUpdatedAtMillis()
+                    showToast("Live prices unavailable — showing last saved")
+                }
+            _marketLoading.value = false
+        }
+    }
+
+    private suspend fun refreshMarketQuietly() {
+        runCatching { marketRepository.refreshQuotes() }
+            .onSuccess { quotes ->
+                _marketQuotes.value = quotes
+                _marketUpdatedAt.value = System.currentTimeMillis()
+            }
+            .onFailure {
+                _marketQuotes.value = marketRepository.loadCachedQuotes()
+                _marketUpdatedAt.value = marketRepository.lastUpdatedAtMillis()
+            }
+    }
+
+    fun refreshWeather() {
+        viewModelScope.launch {
+            if (_isOffline.value) {
+                showToast("Offline — showing last saved weather")
+                _weather.value = weatherRepository.loadCached()
+                return@launch
+            }
+            runCatching { weatherRepository.refresh(_weatherCity.value) }
+                .onSuccess { _weather.value = it }
+                .onFailure {
+                    _weather.value = weatherRepository.loadCached()
+                    showToast("Weather unavailable — showing last saved")
+                }
+        }
+    }
+
+    private suspend fun refreshWeatherQuietly() {
+        runCatching { weatherRepository.refresh(_weatherCity.value) }
+            .onSuccess { _weather.value = it }
+            .onFailure { _weather.value = weatherRepository.loadCached() }
+    }
+
+    fun setWeatherCity(cityName: String) {
+        if (cityName == _weatherCity.value) return
+        _weatherCity.value = cityName
+        viewModelScope.launch {
+            preferences.saveWeatherCity(cityName)
+            refreshWeatherQuietly()
+        }
+    }
+
+    // ---- Home Canvas widgets (Add / Remove / Hide / Show / reorder) ----
+
+    fun setWidgetVisible(type: HomeWidgetType, visible: Boolean) {
+        val updated = HomeWidgetLayout.setVisible(_widgetLayout.value, type, visible)
+        _widgetLayout.value = updated
+        viewModelScope.launch { preferences.saveWidgetLayout(updated) }
+    }
+
+    fun moveWidgetUp(type: HomeWidgetType) {
+        val updated = HomeWidgetLayout.moveUp(_widgetLayout.value, type)
+        _widgetLayout.value = updated
+        viewModelScope.launch { preferences.saveWidgetLayout(updated) }
+    }
+
+    fun moveWidgetDown(type: HomeWidgetType) {
+        val updated = HomeWidgetLayout.moveDown(_widgetLayout.value, type)
+        _widgetLayout.value = updated
+        viewModelScope.launch { preferences.saveWidgetLayout(updated) }
+    }
+
+    // ---- Voice search ----
+
+    fun requestVoiceSearch() {
+        _voiceSearchRequested.value = true
+    }
+
+    fun clearVoiceSearchRequest() {
+        _voiceSearchRequested.value = false
+    }
+
     // Home & Settings Actions
     fun setThemeMode(mode: ThemeMode) {
         _themeMode.value = mode
+        viewModelScope.launch { preferences.saveThemeMode(mode) }
         showToast("Theme set to ${mode.name}")
     }
 
@@ -133,6 +365,7 @@ class BrowserViewModel : ViewModel() {
                 else -> current
             }
         }
+        viewModelScope.launch { preferences.saveSectionVisibility(_sectionVisibility.value) }
     }
 
     fun addSpeedDial(title: String, url: String) {
@@ -156,17 +389,26 @@ class BrowserViewModel : ViewModel() {
             category = "Custom"
         )
         _speedDials.update { it + newItem }
+        viewModelScope.launch { preferences.saveSpeedDials(_speedDials.value) }
         showToast("Added $cleanTitle to Speed Dial")
+    }
+
+    fun removeSpeedDial(id: String) {
+        _speedDials.update { list -> list.filterNot { it.id == id } }
+        viewModelScope.launch { preferences.saveSpeedDials(_speedDials.value) }
+        showToast("Speed Dial removed")
     }
 
     fun removeBookmark(id: String) {
         _bookmarks.update { list -> list.filterNot { it.id == id } }
         _isBookmarked.value = _bookmarks.value.any { it.url == _activeTabUrl.value }
+        viewModelScope.launch { preferences.saveBookmarks(_bookmarks.value) }
         showToast("Bookmark removed")
     }
 
     fun clearHistory() {
         _recents.value = emptyList()
+        viewModelScope.launch { preferences.saveHistory(emptyList()) }
         showToast("History cleared")
     }
 
@@ -231,6 +473,7 @@ class BrowserViewModel : ViewModel() {
 
     fun setSearchEngine(engine: SearchEngine) {
         _searchEngine.value = engine
+        viewModelScope.launch { preferences.saveSearchEngine(engine) }
     }
 
     fun reloadPage() {
@@ -287,6 +530,7 @@ class BrowserViewModel : ViewModel() {
             _isBookmarked.value = true
             showToast("Bookmarked page")
         }
+        viewModelScope.launch { preferences.saveBookmarks(_bookmarks.value) }
     }
 
     // Tab Management
@@ -308,6 +552,7 @@ class BrowserViewModel : ViewModel() {
         _activeTabTitle.value = title
         _webPageState.value = WebPageState.NORMAL
         _isBookmarked.value = _bookmarks.value.any { it.url == url }
+        saveTabs()
     }
 
     fun openTab(tabId: String) {
@@ -318,6 +563,7 @@ class BrowserViewModel : ViewModel() {
         _activeTabTitle.value = target.title
         _webPageState.value = WebPageState.NORMAL
         _isBookmarked.value = _bookmarks.value.any { it.url == target.url }
+        saveTabs()
     }
 
     fun closeTab(tabId: String) {
@@ -334,6 +580,7 @@ class BrowserViewModel : ViewModel() {
             _activeTabId.value = resetTab.id
             _activeTabUrl.value = defaultHomeUrl
             _activeTabTitle.value = "New Tab"
+            saveTabs()
             return
         }
 
@@ -344,6 +591,17 @@ class BrowserViewModel : ViewModel() {
         if (_activeTabId.value == tabId) {
             val nextTab = remaining.last()
             openTab(nextTab.id)
+        } else {
+            saveTabs()
+        }
+    }
+
+    private fun saveTabs() {
+        val tabs = _tabs.value
+        val activeId = _activeTabId.value
+        viewModelScope.launch {
+            preferences.saveTabs(tabs)
+            preferences.saveActiveTabId(activeId)
         }
     }
 
@@ -440,6 +698,7 @@ class BrowserViewModel : ViewModel() {
                 }
             }
         }
+        saveTabs()
     }
 
     private fun addRecentVisit(url: String, title: String) {
@@ -454,5 +713,6 @@ class BrowserViewModel : ViewModel() {
         _recents.update { current ->
             listOf(item) + current.filterNot { it.url == url }.take(19)
         }
+        viewModelScope.launch { preferences.saveHistory(_recents.value) }
     }
 }
