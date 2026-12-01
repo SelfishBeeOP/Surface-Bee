@@ -1,20 +1,22 @@
 package com.agon.app.widgets
 
 import android.Manifest
+import android.content.ComponentName
+import android.content.ContentUris
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionRunCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -29,7 +31,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import androidx.glance.Button
-import androidx.glance.cornerRadius
+import androidx.glance.appwidget.cornerRadius
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agon.app.MainActivity
@@ -60,7 +62,7 @@ private val WidgetSubtext = ColorProvider(androidx.compose.ui.graphics.Color(0xF
 private val WidgetAccent = ColorProvider(androidx.compose.ui.graphics.Color(0xFF60A5FA))
 
 private fun openAppAction(context: Context) =
-    actionStartActivity(Intent(context, MainActivity::class.java))
+    actionStartActivity(ComponentName(context, MainActivity::class.java))
 
 /** Refreshes all three Bee widgets. */
 class RefreshWidgetsAction : ActionCallback {
@@ -263,7 +265,10 @@ class BeeCalendarWidget : GlanceAppWidget() {
         val begin = calendar.timeInMillis
         val end = begin + 24L * 60 * 60 * 1000
 
-        val uri = CalendarContract.Instances.getContentUri(begin, end)
+        val uri = ContentUris.appendId(
+            ContentUris.appendId(CalendarContract.Instances.CONTENT_URI.buildUpon(), begin),
+            end
+        ).build()
         val projection = arrayOf(
             CalendarContract.Instances.TITLE,
             CalendarContract.Instances.BEGIN,

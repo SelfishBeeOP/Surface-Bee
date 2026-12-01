@@ -1,6 +1,7 @@
 package com.agon.app.ui.screens
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.RenderEffect
@@ -2174,7 +2175,10 @@ private fun readTodayEvents(context: Context): List<CalendarDayEvent> {
     val begin = calendar.timeInMillis
     val end = begin + 24L * 60 * 60 * 1000
 
-    val uri = CalendarContract.Instances.getContentUri(begin, end)
+    val uri = ContentUris.appendId(
+        ContentUris.appendId(CalendarContract.Instances.CONTENT_URI.buildUpon(), begin),
+        end
+    ).build()
     val projection = arrayOf(
         CalendarContract.Instances.TITLE,
         CalendarContract.Instances.BEGIN,
